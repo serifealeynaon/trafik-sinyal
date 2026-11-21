@@ -6,8 +6,8 @@ import uuid
 
 from confluent_kafka import Consumer, Producer
 
-BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_EXTERNAL", "localhost:9094")
-TOPIC = os.getenv("TOPIC_RAW", "traffic.raw")
+BOOTSTRAP = f"localhost:{os.getenv('KAFKA_EXTERNAL_PORT', '9094')}"
+TOPIC = os.getenv("TOPIC_TRAFFIC_RAW", "traffic.raw")
 
 
 def main() -> int:
