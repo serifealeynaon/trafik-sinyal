@@ -40,6 +40,37 @@ Servisler birbirini doğrudan çağırmaz, yalnızca Kafka üzerinden haberleşi
 ```bash
 cp .env.example .env
 docker compose up -d
+docker compose ps
+```
+
+İlk çalıştırmada imajlar indirildiği için birkaç dakika sürebilir. Servisler ayağa kalkınca:
+
+| Servis | Adres | Not |
+|---|---|---|
+| Kafka (Docker içi) | `kafka:9092` | Container'lar bu adresi kullanır |
+| Kafka (bilgisayardan) | `localhost:9094` | Yerel Python script'leri bu adresi kullanır |
+| Kafka UI | http://localhost:8080 | Topic ve mesajları görmek için |
+| ClickHouse | http://localhost:8123 | Kullanıcı/şifre `.env` içinde |
+| Grafana | http://localhost:3000 | Kullanıcı/şifre `.env` içinde, ClickHouse veri kaynağı hazır gelir |
+
+Kafka topic'leri (`traffic.raw`, `traffic.indicators`, `signal.commands`, `signal.applied`) `kafka-init` servisi tarafından otomatik oluşturulur.
+
+### Altyapı testi
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate            # Mac/Linux: source .venv/bin/activate
+pip install -r stream/tools/requirements.txt
+python stream/tools/kafka_smoke_test.py
+```
+
+Çıktıda `Kafka testi BAŞARILI` görünmelidir.
+
+### Durdurma
+
+```bash
+docker compose down        # servisleri durdurur, veriyi korur
+docker compose down -v     # veriyi de siler (temiz başlangıç)
 ```
 
 Ayrıntılı adımlar geliştirme ilerledikçe eklenecektir.
