@@ -89,6 +89,28 @@ services:
       retries: 10
       start_period: 10s
 
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: grafana
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change_me}
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource 4.4.0
+      GF_USERS_DEFAULT_THEME: light
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+
 volumes:
   kafka-data:
   clickhouse-data:
+  grafana-data:
