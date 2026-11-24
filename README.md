@@ -66,6 +66,25 @@ python stream/tools/kafka_smoke_test.py
 
 Çıktıda `Kafka testi BAŞARILI` görünmelidir.
 
+### Sahte veri üreticisi
+
+SUMO bağlanmadan önce veri hattını denemek için `traffic.raw` topic'ine 3 kavşaklı (`J1`, `J2`, `J3`) sentetik veri gönderir. Mesaj formatı [CONTRACTS.md](CONTRACTS.md) ile aynıdır.
+
+```bash
+python stream/tools/fake_producer.py --scenario s2_yogun --duration 600 --speed 5
+```
+
+| Parametre | Varsayılan | Açıklama |
+|---|---|---|
+| `--scenario` | `.env` → `SCENARIO` | `s1_normal`, `s2_yogun`, `s3_bozulma` |
+| `--control-mode` | `.env` → `CONTROL_MODE` | `fixed` veya `adaptive` |
+| `--seed` | `.env` → `SEED` | Aynı tohum aynı veriyi üretir |
+| `--duration` | `600` | Üretilecek simülasyon süresi (sn) |
+| `--speed` | `1` | Hız çarpanı, `5` → 1 sim-saniye 0,2 gerçek saniyede |
+| `--run-id` | otomatik | Koşu kimliği |
+
+Mesajlar Kafka UI'da (http://localhost:8080) `traffic.raw` topic'inde görülebilir.
+
 ### Durdurma
 
 ```bash
