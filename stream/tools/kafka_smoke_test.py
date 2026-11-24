@@ -3,8 +3,12 @@ import os
 import sys
 import time
 import uuid
+from pathlib import Path
 
 from confluent_kafka import Consumer, Producer
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 BOOTSTRAP = f"localhost:{os.getenv('KAFKA_EXTERNAL_PORT', '9094')}"
 TOPIC = os.getenv("TOPIC_TRAFFIC_RAW", "traffic.raw")

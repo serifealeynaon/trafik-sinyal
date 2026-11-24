@@ -6,8 +6,12 @@ import random
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from confluent_kafka import Producer
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 BOOTSTRAP = f"localhost:{os.getenv('KAFKA_EXTERNAL_PORT', '9094')}"
 TOPIC = os.getenv("TOPIC_TRAFFIC_RAW", "traffic.raw")
