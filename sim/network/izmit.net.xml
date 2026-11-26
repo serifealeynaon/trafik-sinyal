@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- generated on 2026-11-26T17:54:41.773292+03:00 by Eclipse SUMO netconvert 1.28.0
+<!-- generated on 2026-11-26T18:12:18.011002+03:00 by Eclipse SUMO netconvert 1.28.0
 <netconvertConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/netconvertConfiguration.xsd">
 
     <input>
-        <osm-files value="sim/output/izmit/izmit.osm"/>
+        <osm-files value="sim/network/izmit.osm"/>
     </input>
 
     <output>
@@ -28,7 +28,7 @@
     </tls_building>
 
     <edge_removal>
-        <keep-edges.in-geo-boundary value="29.9510,40.7600,29.9650,40.7700"/>
+        <keep-edges.in-geo-boundary value="29.951,40.76,29.965,40.77"/>
         <keep-edges.by-vclass value="passenger"/>
     </edge_removal>
 
