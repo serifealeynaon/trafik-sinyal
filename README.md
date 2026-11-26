@@ -40,6 +40,87 @@ Servisler birbirini doğrudan çağırmaz, yalnızca Kafka üzerinden haberleşi
 ```bash
 cp .env.example .env
 docker compose up -d
+docker compose ps
+```
+
+İlk çalıştırmada imajlar indirildiği için birkaç dakika sürebilir. Servisler ayağa kalkınca:
+
+| Servis | Adres | Not |
+|---|---|---|
+| Kafka (Docker içi) | `kafka:9092` | Container'lar bu adresi kullanır |
+| Kafka (bilgisayardan) | `localhost:9094` | Yerel Python script'leri bu adresi kullanır |
+| Kafka UI | http://localhost:8080 | Topic ve mesajları görmek için |
+| Spark UI | http://localhost:4040 | Çalışan streaming işinin durumu |
+| ClickHouse | http://localhost:8123 | Kullanıcı/şifre `.env` içinde |
+| Grafana | http://localhost:3000 | Kullanıcı/şifre `.env` içinde, ClickHouse veri kaynağı hazır gelir |
+
+Kafka topic'leri (`traffic.raw`, `traffic.indicators`, `signal.commands`, `signal.applied`) `kafka-init` servisi tarafından otomatik oluşturulur.
+
+### Altyapı testi
+
+```bash
+python -m venv .venv
+.venv/Scripts/activate            # Mac/Linux: source .venv/bin/activate
+pip install -r stream/tools/requirements.txt
+python stream/tools/kafka_smoke_test.py
+```
+
+Çıktıda `Kafka testi BAŞARILI` görünmelidir.
+
+### Sahte veri üreticisi
+
+SUMO bağlanmadan önce veri hattını denemek için `traffic.raw` topic'ine 3 kavşaklı (`J1`, `J2`, `J3`) sentetik veri gönderir. Mesaj formatı [CONTRACTS.md](CONTRACTS.md) ile aynıdır.
+
+```bash
+python stream/tools/fake_producer.py --scenario s2_yogun --duration 600 --speed 5
+```
+
+| Parametre | Varsayılan | Açıklama |
+|---|---|---|
+| `--scenario` | `.env` → `SCENARIO` | `s1_normal`, `s2_yogun`, `s3_bozulma` |
+| `--control-mode` | `.env` → `CONTROL_MODE` | `fixed` veya `adaptive` |
+| `--seed` | `.env` → `SEED` | Aynı tohum aynı veriyi üretir |
+| `--duration` | `600` | Üretilecek simülasyon süresi (sn) |
+| `--speed` | `1` | Hız çarpanı, `5` → 1 sim-saniye 0,2 gerçek saniyede |
+| `--run-id` | otomatik | Koşu kimliği |
+
+Mesajlar Kafka UI'da (http://localhost:8080) `traffic.raw` topic'inde görülebilir.
+
+### Spark gösterge işi
+
+`spark` servisi `docker compose up` ile otomatik başlar. `traffic.raw` mesajlarını `event_ts_ms` zamanına göre 10 saniyelik pencerelerde, koşu (`run_id`) ve kavşak (`junction_id`) bazında gruplar ve sonuçları `traffic.indicators` topic'ine yazar. Spark yalnızca gösterge hesaplar, karar vermez.
+
+| Gösterge | Hesap |
+|---|---|
+| `avg_queue` | Penceredeki ortalama kuyruk uzunluğu |
+| `avg_wait` | Ortalama toplam bekleme süresi (sn) |
+| `avg_speed` | Ortalama hız (m/s) |
+| `avg_occupancy` | Ortalama şerit doluluğu (%) |
+| `record_count` | Penceredeki kayıt sayısı |
+
+Ayarlar `.env` içindedir:
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `WINDOW_SECONDS` | `10` | Pencere süresi |
+| `WATERMARK_SECONDS` | `5` | Geç gelen veri için bekleme payı |
+| `SPARK_TRIGGER_SECONDS` | `2` | Mikro-batch aralığı |
+| `SPARK_STARTING_OFFSETS` | `latest` | `earliest` verilirse topic'teki eski veriler de işlenir |
+
+Bir pencerenin sonucu, pencere bittikten sonra watermark süresi kadar yeni veri geldiğinde yazılır. Bu yüzden veri akışı durduğunda son pencere, yeni veri gelene kadar bekler.
+
+Hızlı deneme:
+
+```bash
+python stream/tools/fake_producer.py --scenario s3_bozulma --duration 120 --speed 2
+docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic traffic.indicators --from-beginning
+```
+
+### Durdurma
+
+```bash
+docker compose down        # servisleri durdurur, veriyi korur
+docker compose down -v     # veriyi de siler (temiz başlangıç)
 ```
 
 Ayrıntılı adımlar geliştirme ilerledikçe eklenecektir.
