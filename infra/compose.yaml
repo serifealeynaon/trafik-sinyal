@@ -63,6 +63,31 @@ services:
       KAFKA_CLUSTERS_0_NAME: trafik
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: ${KAFKA_INTERNAL_BOOTSTRAP:-kafka:9092}
 
+  spark:
+    build:
+      context: ../stream/spark
+    image: trafik-sinyal-spark:3.5.3
+    container_name: spark
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    ports:
+      - "${SPARK_UI_PORT:-4040}:4040"
+    environment:
+      KAFKA_INTERNAL_BOOTSTRAP: ${KAFKA_INTERNAL_BOOTSTRAP:-kafka:9092}
+      TOPIC_TRAFFIC_RAW: ${TOPIC_TRAFFIC_RAW:-traffic.raw}
+      TOPIC_TRAFFIC_INDICATORS: ${TOPIC_TRAFFIC_INDICATORS:-traffic.indicators}
+      WINDOW_SECONDS: ${WINDOW_SECONDS:-10}
+      WATERMARK_SECONDS: ${WATERMARK_SECONDS:-5}
+      SPARK_TRIGGER_SECONDS: ${SPARK_TRIGGER_SECONDS:-2}
+      SPARK_STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
+      SPARK_SHUFFLE_PARTITIONS: ${TOPIC_PARTITIONS:-3}
+      SPARK_CORES: ${SPARK_CORES:-2}
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-1g}
+    volumes:
+      - spark-checkpoints:/opt/spark-checkpoints
+    restart: unless-stopped
+
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
     container_name: clickhouse
@@ -114,3 +139,4 @@ volumes:
   kafka-data:
   clickhouse-data:
   grafana-data:
+  spark-checkpoints:
