@@ -50,6 +50,7 @@ docker compose ps
 | Kafka (Docker içi) | `kafka:9092` | Container'lar bu adresi kullanır |
 | Kafka (bilgisayardan) | `localhost:9094` | Yerel Python script'leri bu adresi kullanır |
 | Kafka UI | http://localhost:8080 | Topic ve mesajları görmek için |
+| Spark UI | http://localhost:4040 | Çalışan streaming işinin durumu |
 | ClickHouse | http://localhost:8123 | Kullanıcı/şifre `.env` içinde |
 | Grafana | http://localhost:3000 | Kullanıcı/şifre `.env` içinde, ClickHouse veri kaynağı hazır gelir |
 
@@ -84,6 +85,36 @@ python stream/tools/fake_producer.py --scenario s2_yogun --duration 600 --speed 
 | `--run-id` | otomatik | Koşu kimliği |
 
 Mesajlar Kafka UI'da (http://localhost:8080) `traffic.raw` topic'inde görülebilir.
+
+### Spark gösterge işi
+
+`spark` servisi `docker compose up` ile otomatik başlar. `traffic.raw` mesajlarını `event_ts_ms` zamanına göre 10 saniyelik pencerelerde, koşu (`run_id`) ve kavşak (`junction_id`) bazında gruplar ve sonuçları `traffic.indicators` topic'ine yazar. Spark yalnızca gösterge hesaplar, karar vermez.
+
+| Gösterge | Hesap |
+|---|---|
+| `avg_queue` | Penceredeki ortalama kuyruk uzunluğu |
+| `avg_wait` | Ortalama toplam bekleme süresi (sn) |
+| `avg_speed` | Ortalama hız (m/s) |
+| `avg_occupancy` | Ortalama şerit doluluğu (%) |
+| `record_count` | Penceredeki kayıt sayısı |
+
+Ayarlar `.env` içindedir:
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `WINDOW_SECONDS` | `10` | Pencere süresi |
+| `WATERMARK_SECONDS` | `5` | Geç gelen veri için bekleme payı |
+| `SPARK_TRIGGER_SECONDS` | `2` | Mikro-batch aralığı |
+| `SPARK_STARTING_OFFSETS` | `latest` | `earliest` verilirse topic'teki eski veriler de işlenir |
+
+Bir pencerenin sonucu, pencere bittikten sonra watermark süresi kadar yeni veri geldiğinde yazılır. Bu yüzden veri akışı durduğunda son pencere, yeni veri gelene kadar bekler.
+
+Hızlı deneme:
+
+```bash
+python stream/tools/fake_producer.py --scenario s3_bozulma --duration 120 --speed 2
+docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic traffic.indicators --from-beginning
+```
 
 ### Durdurma
 
