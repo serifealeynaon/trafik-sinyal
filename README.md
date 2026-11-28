@@ -116,6 +116,35 @@ python stream/tools/fake_producer.py --scenario s3_bozulma --duration 120 --spee
 docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic traffic.indicators --from-beginning
 ```
 
+### ClickHouse tabloları
+
+Kafka topic'leri ClickHouse'a otomatik aktarılır. Her topic için bir Kafka engine tablosu mesajları okur, bir materialized view bunları kalıcı tabloya yazar. Tablolar ClickHouse ilk kez başlatılırken `infra/clickhouse/` altındaki script'lerle oluşturulur.
+
+| Tablo | Kaynak topic | İçerik |
+|---|---|---|
+| `traffic_raw` | `traffic.raw` | Her sim-saniye, her kavşak için ham ölçüm |
+| `traffic_indicators` | `traffic.indicators` | Spark'ın 10 sn'lik pencere göstergeleri |
+| `signal_commands` | `signal.commands` | Karar servisinin plan değişikliği komutları |
+| `signal_applied` | `signal.applied` | SUMO'da uygulanan komutlar |
+| `v_latency` | (view) | Komut başına uçtan uca ve adım adım gecikme |
+
+`v_latency` sütunları:
+
+| Sütun | Hesap |
+|---|---|
+| `e2e_latency_ms` | `applied_ts_ms - source_event_ts_ms` |
+| `spark_latency_ms` | `spark_out_ts_ms - max_event_ts_ms` |
+| `decision_latency_ms` | `decision_ts_ms - spark_out_ts_ms` |
+| `apply_latency_ms` | `applied_ts_ms - decision_ts_ms` |
+
+Örnek sorgu:
+
+```bash
+docker exec clickhouse clickhouse-client --user traffic --password change_me --database traffic   --query "SELECT junction_id, count(), avg(queue_len) FROM traffic_raw GROUP BY junction_id"
+```
+
+Tablo tanımları değiştiğinde script'lerin yeniden çalışması için ClickHouse verisinin silinmesi gerekir: `docker compose down -v`.
+
 ### Durdurma
 
 ```bash
