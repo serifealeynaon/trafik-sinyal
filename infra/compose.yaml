@@ -92,6 +92,9 @@ services:
     image: clickhouse/clickhouse-server:24.8
     container_name: clickhouse
     hostname: clickhouse
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
     ports:
       - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
       - "${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
@@ -100,6 +103,11 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      KAFKA_INTERNAL_BOOTSTRAP: ${KAFKA_INTERNAL_BOOTSTRAP:-kafka:9092}
+      TOPIC_TRAFFIC_RAW: ${TOPIC_TRAFFIC_RAW:-traffic.raw}
+      TOPIC_TRAFFIC_INDICATORS: ${TOPIC_TRAFFIC_INDICATORS:-traffic.indicators}
+      TOPIC_SIGNAL_COMMANDS: ${TOPIC_SIGNAL_COMMANDS:-signal.commands}
+      TOPIC_SIGNAL_APPLIED: ${TOPIC_SIGNAL_APPLIED:-signal.applied}
     ulimits:
       nofile:
         soft: 262144
