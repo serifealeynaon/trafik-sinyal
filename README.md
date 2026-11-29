@@ -145,6 +145,18 @@ docker exec clickhouse clickhouse-client --user traffic --password change_me --d
 
 Tablo tanımları değiştiğinde script'lerin yeniden çalışması için ClickHouse verisinin silinmesi gerekir: `docker compose down -v`.
 
+### Grafana dashboard
+
+http://localhost:3000 → **Dashboards → Trafik → Adaptif Trafik Sinyal Kontrolü**. Dashboard `infra/grafana/dashboards/trafik.json` dosyasından otomatik yüklenir ve 5 saniyede bir yenilenir. Üstteki **Koşu** ve **Kavşak** seçicileriyle görüntülenen veri filtrelenir.
+
+| Bölüm | Paneller |
+|---|---|
+| Trafik durumu | Son 10 sn ortalama kuyruk, hız, bekleme, doluluk; simülasyon zamanı; aktif plan; kavşak bazında kuyruk (ham ve Spark penceresi), bekleme, hız ve doluluk grafikleri |
+| Sinyal kontrolü ve gecikme | Komut ve uygulanan komut sayısı; uçtan uca gecikme (ortalama, p95); Spark ve karar + uygulama gecikmesi; gecikme adımları grafiği; son 20 komut tablosu |
+| Sistem metrikleri | `traffic.raw` mesaj hızı, Kafka → ClickHouse aktarım gecikmesi, Spark işleme gecikmesi |
+
+Paneller boş görünüyorsa veri gelmiyordur: sahte veri üreticisini çalıştırıp Koşu seçicisinden en yeni koşuyu seçin.
+
 ### Durdurma
 
 ```bash
