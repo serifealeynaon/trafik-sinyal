@@ -16,9 +16,11 @@ FLOWS = [
 ]
 SCALE = {"s1_normal": 1.0, "s2_yogun": 3.0, "s3_bozulma": 1.0}
 DURATION = 900
+INCIDENT = {"route": "r_f3", "depart": 120, "lane": "1154015686#4_0", "end_pos": 85, "until": 420}
 
 
-def build(net, scale):
+def build(net, scenario):
+    scale = SCALE[scenario]
     lines = ["<routes>"]
     for fid, origin, dest, _ in FLOWS:
         path, _ = net.getShortestPath(net.getEdge(origin), net.getEdge(dest), vClass="passenger")
@@ -30,6 +32,15 @@ def build(net, scale):
             f'    <flow id="{fid}" route="r_{fid}" begin="0" end="{DURATION}" '
             f'probability="{prob:.5f}" departLane="best" departSpeed="max"/>'
         )
+    if scenario == "s3_bozulma":
+        lines.append(
+            f'    <vehicle id="breakdown" route="{INCIDENT["route"]}" depart="{INCIDENT["depart"]}" '
+            f'departSpeed="max" color="red">'
+        )
+        lines.append(
+            f'        <stop lane="{INCIDENT["lane"]}" endPos="{INCIDENT["end_pos"]}" until="{INCIDENT["until"]}"/>'
+        )
+        lines.append("    </vehicle>")
     lines.append("</routes>")
     return "\n".join(lines) + "\n"
 
@@ -37,9 +48,9 @@ def build(net, scale):
 def main():
     net = sumolib.net.readNet(str(NET))
     OUT.mkdir(parents=True, exist_ok=True)
-    for scenario, scale in SCALE.items():
+    for scenario in SCALE:
         target = OUT / f"{scenario}.rou.xml"
-        target.write_text(build(net, scale), encoding="utf-8")
+        target.write_text(build(net, scenario), encoding="utf-8")
         print("Yazıldı:", target)
 
 
