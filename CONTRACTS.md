@@ -41,7 +41,7 @@ Sim Runner her simülasyon adımında (1 sim-saniye) her sinyalize kavşak için
 | `seed` | int | Rastgele tohum |
 | `sim_time` | float | Simülasyon zamanı (sn) |
 | `event_ts_ms` | int64 | Mesajın üretildiği gerçek zaman |
-| `junction_id` | string | Kavşak kimliği (SUMO TLS id) |
+| `junction_id` | string | Kısa kavşak adı (`J1`, `J2`, `J3`). SUMO TLS id eşlemesi `sim/config/junctions.json` içindedir |
 | `queue_len` | int | Kavşağa gelen şeritlerde duran araç sayısı (hız < 0.1 m/s) |
 | `vehicle_count` | int | Kavşağa gelen şeritlerdeki toplam araç sayısı |
 | `mean_speed` | float | Gelen şeritlerdeki ortalama hız (m/s) |
