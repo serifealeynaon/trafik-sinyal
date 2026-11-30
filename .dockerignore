@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+results
+sim/output
+**/__pycache__
+infra
+stream
+experiments
