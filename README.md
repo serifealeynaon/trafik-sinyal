@@ -176,6 +176,53 @@ docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario
 
 Spark pencereleri gerçek saate göre kurulur. `--speed 5` ile 10 saniyelik bir pencere 50 sim-saniyeyi kapsar.
 
+`--control adaptive` ile runner `signal.commands` topic'ini dinler, kendi `run_id` değerine ait komutları TraCI ile uygular ve her uygulamayı `signal.applied` topic'ine yazar. `fixed` modda komutlar dinlenmez, ağdaki orijinal sinyal programı değişmeden çalışır. Adaptif koşularda pencerelerin anlamlı kalması için hız 1–2 önerilir:
+
+```bash
+docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario s2_yogun --control adaptive --speed 2
+```
+
+### Sinyal planları
+
+Planlar `sim/config/signal_plans.yaml` içinde tanımlıdır. Her kavşakta iki yeşil faz vardır, planlar ana yöne ve yan yöne verilen yeşil süresini belirler. Sarı süresi tüm planlarda 6 sn'dir.
+
+| Plan | Seviye | Ana yön yeşil | Yan yön yeşil | Çevrim |
+|---|---|---|---|---|
+| `A` | `LOW` | 39 sn | 39 sn | 90 sn |
+| `B` | `MID` | 54 sn | 24 sn | 90 sn |
+| `C` | `HIGH` | 69 sn | 24 sn | 105 sn |
+
+`A`, ağın sabit zamanlı programıyla aynıdır. Ana yön, kavşaktan geçen akışların hangi yeşil fazda toplandığına göre belirlenmiştir (`main_phase`: J1 ve J2'de faz 0, J3'te faz 2). Plan değişikliği faz ortasında yapılır: aktif faz korunur, kalan süresi yeni planın faz süresine göre ayarlanır. Böylece sarı faz atlanmaz.
+
+### Karar servisi
+
+`decision-service`, `docker compose up` ile başlar. `traffic.indicators` göstergelerini okur, her kavşağı `LOW`, `MID` veya `HIGH` olarak sınıflandırır ve seviye değiştiğinde `signal.commands` topic'ine komut yazar. Kurallar `control/config/thresholds.yaml` içindedir:
+
+| Ayar | Değer | Anlamı |
+|---|---|---|
+| `metric` | `avg_queue` | Sınıflandırmada kullanılan gösterge |
+| `levels.MID` | giriş 6, çıkış 4 | `avg_queue` 6 ve üstüyse `MID`, `MID`'den çıkmak için 4'ün altına inmeli |
+| `levels.HIGH` | giriş 10, çıkış 7 | `avg_queue` 10 ve üstüyse `HIGH`, `HIGH`'tan çıkmak için 7'nin altına inmeli |
+| `consecutive_windows` | 3 | Seviye değişikliği için art arda aynı yönde kaç pencere gerektiği |
+| `min_control_interval_s` | 60 | Aynı kavşakta iki komut arasındaki en kısa süre (pencere zamanı) |
+| `level_plans` | `LOW→A`, `MID→B`, `HIGH→C` | Seviyenin uygulayacağı plan |
+
+Giriş ve çıkış eşiklerinin farklı olması (hysteresis), eşik çevresinde dalgalanan kuyruğun planı sürekli değiştirmesini önler. Ardışık sayılan pencereler arasında boşluk olursa sayaç sıfırlanır.
+
+Karar servisini SUMO olmadan denemek için sahte gösterge üreticisi:
+
+```bash
+pip install -r control/requirements-dev.txt
+python control/tools/fake_indicators.py --windows 50 --interval 0.5
+docker compose logs -f decision-service
+```
+
+Karar kurallarının birim testleri:
+
+```bash
+python -m pytest control
+```
+
 ### Deney koşuları
 
 Sabit zamanlı baseline koşuları (3 senaryo × 3 seed) SUMO çıktılarını `results/` klasörüne yazar:
