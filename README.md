@@ -157,6 +157,35 @@ http://localhost:3000 → **Dashboards → Trafik → Adaptif Trafik Sinyal Kont
 
 Paneller boş görünüyorsa veri gelmiyordur: sahte veri üreticisini çalıştırıp Koşu seçicisinden en yeni koşuyu seçin.
 
+### Simülasyon
+
+SUMO runner (`sim-runner`) `sim` profilindedir. `docker compose up` ile başlamaz, altyapı ayaktayken ayrıca çalıştırılır. Runner İzmit ağını headless SUMO ile koşturur ve her sim-saniyede `J1`, `J2`, `J3` kavşakları için `traffic.raw` topic'ine mesaj gönderir.
+
+```bash
+docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario s2_yogun --end 900 --speed 5
+```
+
+| Parametre | Varsayılan | Açıklama |
+|---|---|---|
+| `--scenario` | `.env` → `SCENARIO` | `s1_normal`, `s2_yogun`, `s3_bozulma` |
+| `--control` | `.env` → `CONTROL_MODE` | `fixed` veya `adaptive` |
+| `--seed` | `.env` → `SEED` | Rastgele tohum |
+| `--end` | `900` | Simülasyon süresi (sn) |
+| `--speed` | `.env` → `SIM_SPEED` | Gerçek zamana göre hız çarpanı, `0` beklemesiz |
+| `--sink` | `kafka` | `stdout` verilirse mesajlar ekrana yazılır |
+
+Spark pencereleri gerçek saate göre kurulur. `--speed 5` ile 10 saniyelik bir pencere 50 sim-saniyeyi kapsar.
+
+### Deney koşuları
+
+Sabit zamanlı baseline koşuları (3 senaryo × 3 seed) SUMO çıktılarını `results/` klasörüne yazar:
+
+```bash
+docker compose --profile sim run --rm -v ./results:/app/results -v ./experiments:/app/experiments sim-runner python experiments/run_all.py
+```
+
+Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümündeki adımlar çalıştırılır.
+
 ### Deney analizi
 
 Trafik performans metrikleri Kafka verisinden değil, deney koşularının SUMO çıktılarından (`results/<senaryo>-<mod>-seed<n>/tripinfo.xml`, `summary.xml`) hesaplanır.
