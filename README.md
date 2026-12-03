@@ -186,6 +186,36 @@ docker compose --profile sim run --rm -v ./results:/app/results -v ./experiments
 
 Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümündeki adımlar çalıştırılır.
 
+### Deney analizi
+
+Trafik performans metrikleri Kafka verisinden değil, deney koşularının SUMO çıktılarından (`results/<senaryo>-<mod>-seed<n>/tripinfo.xml`, `summary.xml`) hesaplanır.
+
+```bash
+pip install -r experiments/analysis/requirements.txt
+python experiments/analysis/analyze.py
+python experiments/analysis/plots.py
+```
+
+| Metrik | Kaynak | Açıklama |
+|---|---|---|
+| `mean_waiting_s` | tripinfo | Araç başına ortalama bekleme süresi |
+| `mean_travel_s` | tripinfo | Ortalama seyahat süresi |
+| `mean_time_loss_s` | tripinfo | Serbest akışa göre ortalama zaman kaybı |
+| `mean_stops` | tripinfo | Araç başına duruş sayısı |
+| `throughput_vph` | tripinfo | Saatte yolculuğunu tamamlayan araç sayısı |
+| `mean_halting`, `max_halting` | summary | Ağda duran araç sayısının ortalaması ve en yükseği |
+
+Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
+
+Çıktılar `results/analysis/` altına yazılır:
+
+| Dosya | İçerik |
+|---|---|
+| `metrics_runs.csv` | Koşu bazında metrikler |
+| `metrics_summary.csv` | Senaryo × kontrol modu bazında ortalama ve standart sapma |
+| `comparison.csv` | Sabit zamanlıya göre adaptifin yüzde değişimi |
+| `figures/*.png` | Metrik sütun grafikleri ve duran araç zaman serisi |
+
 ### Durdurma
 
 ```bash
