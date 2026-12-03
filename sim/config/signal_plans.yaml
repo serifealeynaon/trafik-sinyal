@@ -1,0 +1,21 @@
+default_plan: A
+yellow_s: 6
+
+plans:
+  A:
+    description: Sabit zamanlı programla aynı, iki yöne eşit yeşil
+    main_green_s: 39
+    side_green_s: 39
+  B:
+    description: Ana yöne ağırlık, çevrim süresi aynı
+    main_green_s: 54
+    side_green_s: 24
+  C:
+    description: Ana yöne yüksek ağırlık, uzatılmış çevrim
+    main_green_s: 69
+    side_green_s: 24
+
+main_phase:
+  J1: 0
+  J2: 0
+  J3: 2
