@@ -233,6 +233,25 @@ Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
 | `comparison.csv` | Sabit zamanlıya göre adaptifin yüzde değişimi |
 | `figures/*.png` | Metrik sütun grafikleri ve duran araç zaman serisi |
 
+### Gecikme ve kaynak analizi
+
+Adaptif koşulardan sonra, servisler ayaktayken ClickHouse'taki ölçümlerden gecikme ve kaynak özeti çıkarılır:
+
+```bash
+python experiments/analysis/latency.py                     # tüm adaptif koşular
+python experiments/analysis/latency.py --runs "s2_yogun-%"  # yalnızca S2
+```
+
+| Çıktı | İçerik |
+|---|---|
+| `latency_summary.csv` | Uçtan uca gecikme ve adımları, tüm Spark pencereleri ve Kafka → ClickHouse aktarımı için ortalama, p50, p95, en yüksek |
+| `latency_commands.csv` | Komut bazında gecikmeler |
+| `resources_summary.csv` | Koşular süresince servis bazında ortalama ve en yüksek CPU/bellek |
+| `figures/latency_breakdown.png` | Uçtan uca gecikmenin adımlara dağılımı |
+| `figures/latency_distribution.png` | Adım bazında gecikme dağılımı |
+
+Uçtan uca gecikmenin büyük kısmı tasarım gereğidir: kararı tetikleyen penceredeki ilk kayıt pencere süresi kadar (`WINDOW_SECONDS`) bekler, Spark pencereyi watermark (`WATERMARK_SECONDS`) dolunca ve bir sonraki tetiklemede (`SPARK_TRIGGER_SECONDS`) yazar.
+
 ### Durdurma
 
 ```bash
