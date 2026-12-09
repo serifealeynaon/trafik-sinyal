@@ -1,3 +1,4 @@
 include:
   - infra/compose.yaml
   - sim/compose.yaml
+  - control/compose.yaml

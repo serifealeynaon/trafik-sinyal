@@ -1,0 +1,17 @@
+metric: avg_queue
+initial_level: LOW
+consecutive_windows: 3
+min_control_interval_s: 60
+
+levels:
+  MID:
+    enter: 6
+    exit: 4
+  HIGH:
+    enter: 10
+    exit: 7
+
+level_plans:
+  LOW: A
+  MID: B
+  HIGH: C

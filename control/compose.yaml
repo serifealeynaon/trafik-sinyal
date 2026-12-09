@@ -1,0 +1,16 @@
+services:
+  decision-service:
+    build:
+      context: ..
+      dockerfile: control/Dockerfile
+    image: trafik-sinyal-decision:1.0
+    container_name: decision-service
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_INTERNAL_BOOTSTRAP:-kafka:9092}
+    restart: unless-stopped
