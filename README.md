@@ -155,6 +155,8 @@ http://localhost:3000 → **Dashboards → Trafik → Adaptif Trafik Sinyal Kont
 | Sinyal kontrolü ve gecikme | Komut ve uygulanan komut sayısı; uçtan uca gecikme (ortalama, p95); Spark ve karar + uygulama gecikmesi; gecikme adımları grafiği; son 20 komut tablosu |
 | Sistem metrikleri | `traffic.raw` mesaj hızı, Kafka → ClickHouse aktarım gecikmesi, Spark işleme gecikmesi |
 
+Uygulanan her plan değişikliği zaman grafiklerinde mor dikey çizgiyle işaretlenir; çizginin üzerine gelince kavşak ve yeni plan görünür. İşaretler üstteki **Plan değişikliği** düğmesiyle kapatılabilir.
+
 Paneller boş görünüyorsa veri gelmiyordur: sahte veri üreticisini çalıştırıp Koşu seçicisinden en yeni koşuyu seçin.
 
 ### Simülasyon

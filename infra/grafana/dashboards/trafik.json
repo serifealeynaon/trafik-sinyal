@@ -64,7 +64,28 @@
     ]
   },
   "annotations": {
-    "list": []
+    "list": [
+      {
+        "name": "Plan değişikliği",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "enable": true,
+        "iconColor": "purple",
+        "target": {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT applied_time AS time, concat(junction_id, ' -> plan ', plan_id) AS text, [junction_id, plan_id] AS tags FROM signal_applied FINAL WHERE run_id = '${run_id}' AND junction_id IN (${junction:singlequote}) AND $__timeFilter(applied_time) ORDER BY time",
+          "refId": "A"
+        }
+      }
+    ]
   },
   "panels": [
     {
