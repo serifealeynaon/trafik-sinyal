@@ -181,7 +181,7 @@ docker exec clickhouse clickhouse-client --user traffic --password change_me --d
 SUMO runner (`sim-runner`) `sim` profilindedir. `docker compose up` ile başlamaz, altyapı ayaktayken ayrıca çalıştırılır. Runner İzmit ağını headless SUMO ile koşturur ve her sim-saniyede `J1`, `J2`, `J3` kavşakları için `traffic.raw` topic'ine mesaj gönderir.
 
 ```bash
-docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario s2_yogun --end 900 --speed 5
+docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario s2_yogun --speed 5
 ```
 
 | Parametre | Varsayılan | Açıklama |
@@ -189,9 +189,12 @@ docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario
 | `--scenario` | `.env` → `SCENARIO` | `s1_normal`, `s2_yogun`, `s3_bozulma` |
 | `--control` | `.env` → `CONTROL_MODE` | `fixed` veya `adaptive` |
 | `--seed` | `.env` → `SEED` | Rastgele tohum |
-| `--end` | `900` | Simülasyon süresi (sn) |
+| `--end` | `3600` | En uzun simülasyon süresi (sn) |
 | `--speed` | `.env` → `SIM_SPEED` | Gerçek zamana göre hız çarpanı, `0` beklemesiz |
 | `--sink` | `kafka` | `stdout` verilirse mesajlar ekrana yazılır |
+| `--output-dir` | yok | Verilirse SUMO `tripinfo.xml`, `summary.xml` ve koşu bilgisi `run.json` bu klasöre yazılır |
+
+Koşu, ağdaki tüm araçlar yolculuğunu bitirdiğinde (`getMinExpectedNumber() == 0`) veya `--end` süresine ulaşıldığında durur. Sabit zamanlı baseline koşuları da aynı kuralla biter, böylece iki kontrol modu aynı araç kümesi üzerinden karşılaştırılır.
 
 Spark pencereleri gerçek saate göre kurulur. `--speed 5` ile 10 saniyelik bir pencere 50 sim-saniyeyi kapsar.
 
@@ -205,13 +208,13 @@ docker compose --profile sim run --rm sim-runner python sim/runner.py --scenario
 
 Planlar `sim/config/signal_plans.yaml` içinde tanımlıdır. Her kavşakta iki yeşil faz vardır, planlar ana yöne ve yan yöne verilen yeşil süresini belirler. Sarı süresi tüm planlarda 6 sn'dir.
 
-| Plan | Seviye | Ana yön yeşil | Yan yön yeşil | Çevrim |
-|---|---|---|---|---|
-| `A` | `LOW` | 39 sn | 39 sn | 90 sn |
-| `B` | `MID` | 54 sn | 24 sn | 90 sn |
-| `C` | `HIGH` | 69 sn | 24 sn | 105 sn |
+| Plan | Seviye | Ana yön / yan yön yeşil (J1, J3) | Ana yön / yan yön yeşil (J2) |
+|---|---|---|---|
+| `A` | `LOW` | 39 / 39 sn (90 sn çevrim) | 39 / 39 sn |
+| `B` | `MID` | 54 / 24 sn (90 sn çevrim) | 39 / 39 sn |
+| `C` | `HIGH` | 69 / 24 sn (105 sn çevrim) | 39 / 39 sn |
 
-`A`, ağın sabit zamanlı programıyla aynıdır. Ana yön, kavşaktan geçen akışların hangi yeşil fazda toplandığına göre belirlenmiştir (`main_phase`: J1 ve J2'de faz 0, J3'te faz 2). Plan değişikliği faz ortasında yapılır: aktif faz korunur, kalan süresi yeni planın faz süresine göre ayarlanır. Böylece sarı faz atlanmaz.
+`A`, ağın sabit zamanlı programıyla aynıdır. Bir planın süreleri kavşak bazında `junctions` altında ayrıca tanımlanabilir. J2'de iki yön de yoğun trafikte doygunluğa ulaştığından, ayar sonucunda (bkz. [Kontrol parametrelerinin ayarı](#kontrol-parametrelerinin-ayarı)) en iyi sonuç dengeli bölüşümle alınmıştır. Ana yön, kavşaktan geçen akışların hangi yeşil fazda toplandığına göre belirlenmiştir (`main_phase`: J1 ve J2'de faz 0, J3'te faz 2). Plan değişikliği faz ortasında yapılır: aktif faz korunur, kalan süresi yeni planın faz süresine göre ayarlanır. Böylece sarı faz atlanmaz.
 
 ### Karar servisi
 
@@ -236,19 +239,53 @@ python control/tools/fake_indicators.py --windows 50 --interval 0.5
 docker compose logs -f decision-service
 ```
 
-Karar kurallarının birim testleri:
+Sinyal planı ve karar kurallarının birim testleri:
 
 ```bash
-python -m pytest control
+python -m pytest
 ```
 
 ### Deney koşuları
 
-Sabit zamanlı baseline koşuları (3 senaryo × 3 seed) SUMO çıktılarını `results/` klasörüne yazar:
+`experiments/run_all.py` her koşunun SUMO çıktılarını `results/<senaryo>-<mod>-seed<n>/` klasörüne yazar. Sabit zamanlı baseline koşuları (3 senaryo × 3 seed):
 
 ```bash
 docker compose --profile sim run --rm -v ./results:/app/results -v ./experiments:/app/experiments sim-runner python experiments/run_all.py
 ```
+
+Adaptif koşular gerçek zamanlı hattın tamamını kullanır (Kafka → Spark → karar servisi → SUMO), bu yüzden önce `docker compose up -d` ile altyapı ayağa kaldırılır. Koşular gerçek saate bağlı olduğu için hız varsayılan olarak 2'dir:
+
+```bash
+python experiments/run_all.py --modes adaptive
+```
+
+| Parametre | Varsayılan | Açıklama |
+|---|---|---|
+| `--modes` | `fixed` | `fixed`, `adaptive` veya ikisi |
+| `--scenarios` | üç senaryo | Çalıştırılacak senaryolar |
+| `--seeds` | `1 2 3` | Rastgele tohumlar |
+| `--speed` | `2` | Adaptif koşularda gerçek zamana göre hız |
+| `--pause` | `15` | Adaptif koşular arasında bekleme (sn), önceki koşunun son pencereleri işlensin diye |
+| `--skip-existing` | kapalı | Çıktısı hazır koşuları atlar, yarıda kalan seriye devam etmek için |
+
+Adaptif koşuların klasöründe ayrıca `run.json` bulunur. Bu dosyadaki `run_id`, ClickHouse'taki gecikme kayıtlarını koşuyla eşleştirmek için kullanılır.
+
+### Kontrol parametrelerinin ayarı
+
+`experiments/tune_control.py`, plan sürelerini ve eşikleri Kafka ve Spark olmadan, SUMO içinde hızlıca değerlendirir. Gerçek hattaki davranış taklit edilir: göstergeler `WINDOW_SECONDS × hız` sim-saniyelik pencerelerde hesaplanır, kararlar karar servisinin kendi kodu (`DecisionPolicy`) ile verilir ve pencere sonundan `--delay × hız` sim-saniye sonra uygulanır. Ölçüt, sabit zamanlı kontrole göre ortalama zaman kaybındaki (`mean_time_loss_s`) yüzde değişimdir.
+
+```bash
+pip install -r sim/requirements.txt -r control/requirements.txt pandas==2.2.3
+python experiments/tune_control.py plans        # kavşak bazında B ve C plan süreleri
+python experiments/tune_control.py thresholds   # eşik, hysteresis ve ardışık pencere sayısı
+```
+
+Ayar, deneylerde kullanılan seed'lerden (1, 2, 3) bağımsız olsun diye varsayılan olarak 4, 5 ve 6 numaralı seed'lerle yapılır. Sonuçlar `results/tuning/` altına yazılır. Mevcut değerler bu ayarın sonucudur:
+
+| Aşama | Sonuç |
+|---|---|
+| Plan süreleri | Tüm kavşaklarda ana yöne ağırlık veren başlangıç planları S2'de zaman kaybını %24 artırdı. J2 için dengeli bölüşüme geçilince fark %−0,6'ya indi (S2'de %−1,9) |
+| Eşikler | 52 aday içinde en iyisi mevcut ayarla aynı sonucu verdi (MID 6/4, HIGH 10/7–8, 3 pencere). MID eşiği 3–4'e indirildiğinde veya 2 ardışık pencere yeterli sayıldığında S1 ve S3'te gereksiz plan değişiklikleri zaman kaybını %4–5 artırdı. MID eşiği 8 olduğunda S2'de kazanç kalmadı |
 
 Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümündeki adımlar çalıştırılır.
 
