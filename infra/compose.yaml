@@ -122,6 +122,25 @@ services:
       retries: 10
       start_period: 10s
 
+  system-metrics:
+    build:
+      context: ./metrics
+    image: trafik-sinyal-metrics:1.0
+    container_name: system-metrics
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-trafik-sinyal}
+      METRICS_INTERVAL_SECONDS: ${METRICS_INTERVAL_SECONDS:-5}
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-change_me}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:11.2.0
     container_name: grafana
