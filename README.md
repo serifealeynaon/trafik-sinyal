@@ -159,6 +159,23 @@ Uygulanan her plan değişikliği zaman grafiklerinde mor dikey çizgiyle işare
 
 Paneller boş görünüyorsa veri gelmiyordur: sahte veri üreticisini çalıştırıp Koşu seçicisinden en yeni koşuyu seçin.
 
+### Sistem metrikleri
+
+`system-metrics` servisi Docker API üzerinden projedeki tüm container'ların (simülasyon çalışırken `sim-runner` dahil) CPU, bellek ve ağ kullanımını ölçer ve ClickHouse'taki `system_metrics` tablosuna yazar. Ölçüm aralığı `.env` içindeki `METRICS_INTERVAL_SECONDS` ile ayarlanır (varsayılan 5 sn). Kayıtlar 14 gün saklanır.
+
+| Sütun | Açıklama |
+|---|---|
+| `service` | Compose servis adı |
+| `cpu_percent` | CPU kullanımı; 100 bir çekirdeğin tamamıdır, çok çekirdekte 100'ü geçebilir |
+| `mem_bytes`, `mem_percent` | Önbellek hariç bellek kullanımı ve sınıra oranı |
+| `net_rx_bytes`, `net_tx_bytes` | Container açıldığından beri alınan ve gönderilen toplam bayt |
+
+Grafana dashboard'undaki **Kaynak kullanımı** bölümü bu tabloyu servis bazında gösterir. Örnek sorgu:
+
+```bash
+docker exec clickhouse clickhouse-client --user traffic --password change_me --database traffic   --query "SELECT service, avg(cpu_percent), formatReadableSize(avg(mem_bytes)) FROM system_metrics GROUP BY service"
+```
+
 ### Simülasyon
 
 SUMO runner (`sim-runner`) `sim` profilindedir. `docker compose up` ile başlamaz, altyapı ayaktayken ayrıca çalıştırılır. Runner İzmit ağını headless SUMO ile koşturur ve her sim-saniyede `J1`, `J2`, `J3` kavşakları için `traffic.raw` topic'ine mesaj gönderir.
@@ -217,6 +234,25 @@ Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
 | `metrics_summary.csv` | Senaryo × kontrol modu bazında ortalama ve standart sapma |
 | `comparison.csv` | Sabit zamanlıya göre adaptifin yüzde değişimi |
 | `figures/*.png` | Metrik sütun grafikleri ve duran araç zaman serisi |
+
+### Gecikme ve kaynak analizi
+
+Adaptif koşulardan sonra, servisler ayaktayken ClickHouse'taki ölçümlerden gecikme ve kaynak özeti çıkarılır:
+
+```bash
+python experiments/analysis/latency.py                     # tüm adaptif koşular
+python experiments/analysis/latency.py --runs "s2_yogun-%"  # yalnızca S2
+```
+
+| Çıktı | İçerik |
+|---|---|
+| `latency_summary.csv` | Uçtan uca gecikme ve adımları, tüm Spark pencereleri ve Kafka → ClickHouse aktarımı için ortalama, p50, p95, en yüksek |
+| `latency_commands.csv` | Komut bazında gecikmeler |
+| `resources_summary.csv` | Koşular süresince servis bazında ortalama ve en yüksek CPU/bellek |
+| `figures/latency_breakdown.png` | Uçtan uca gecikmenin adımlara dağılımı |
+| `figures/latency_distribution.png` | Adım bazında gecikme dağılımı |
+
+Uçtan uca gecikmenin büyük kısmı tasarım gereğidir: kararı tetikleyen penceredeki ilk kayıt pencere süresi kadar (`WINDOW_SECONDS`) bekler, Spark pencereyi watermark (`WATERMARK_SECONDS`) dolunca ve bir sonraki tetiklemede (`SPARK_TRIGGER_SECONDS`) yazar.
 
 ### Durdurma
 
