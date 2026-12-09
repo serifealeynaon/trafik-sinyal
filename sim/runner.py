@@ -24,6 +24,7 @@ BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP") or f"localhost:{os.getenv('KAFKA_EXTERN
 TOPIC_RAW = os.getenv("TOPIC_TRAFFIC_RAW", "traffic.raw")
 TOPIC_COMMANDS = os.getenv("TOPIC_SIGNAL_COMMANDS", "signal.commands")
 TOPIC_APPLIED = os.getenv("TOPIC_SIGNAL_APPLIED", "signal.applied")
+MAX_SIM_TIME = 3600
 
 
 def now_ms():
@@ -74,6 +75,7 @@ class CommandFeed:
 
 def apply_commands(feed, controller, run_id, send):
     sim_time = traci.simulation.getTime()
+    applied = 0
     for command in feed.poll():
         junction_id, plan_id = command.get("junction_id"), command.get("plan_id")
         if not controller.accepts(junction_id, plan_id):
@@ -92,6 +94,8 @@ def apply_commands(feed, controller, run_id, send):
             "applied_ts_ms": now_ms(),
         })
         print(f"{junction_id}: plan {plan_id} uygulandı (t={sim_time:.0f} sn, {command.get('level')})", file=sys.stderr)
+        applied += 1
+    return applied
 
 
 def read_junction(tls_id):
@@ -112,12 +116,13 @@ def main():
     parser.add_argument("--scenario", default=os.getenv("SCENARIO", "s1_normal"))
     parser.add_argument("--control", choices=["fixed", "adaptive"], default=os.getenv("CONTROL_MODE", "fixed"))
     parser.add_argument("--seed", type=int, default=int(os.getenv("SEED", "1")))
-    parser.add_argument("--end", type=int, default=900)
+    parser.add_argument("--end", type=int, default=MAX_SIM_TIME)
     parser.add_argument("--speed", type=float, default=float(os.getenv("SIM_SPEED", "5")))
     parser.add_argument("--sink", choices=["kafka", "stdout"], default="kafka")
+    parser.add_argument("--output-dir", type=Path, default=None)
     args = parser.parse_args()
 
-    run_id = f"{args.scenario}-{args.control}-seed{args.seed}-{datetime.now():%Y%m%dT%H%M}"
+    run_id = f"{args.scenario}-{args.control}-seed{args.seed}-{datetime.now():%Y%m%dT%H%M%S}"
     adaptive = args.control == "adaptive"
     cmd = [
         sumolib.checkBinary("sumo"),
@@ -127,15 +132,22 @@ def main():
         "--no-step-log", "true",
         "--no-warnings", "true",
     ]
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        cmd += [
+            "--tripinfo-output", str(args.output_dir / "tripinfo.xml"),
+            "--summary-output", str(args.output_dir / "summary.xml"),
+        ]
     controller = SignalController(load_signal_plans(SIGNAL_PLANS), JUNCTIONS)
     send, close = make_sink(args.sink)
     feed = CommandFeed(run_id) if adaptive else None
+    applied = 0
     started = time.time()
     traci.start(cmd)
     try:
         if adaptive:
             controller.install()
-        while traci.simulation.getTime() < args.end:
+        while traci.simulation.getMinExpectedNumber() > 0 and traci.simulation.getTime() < args.end:
             traci.simulationStep()
             sim_time = traci.simulation.getTime()
             if args.speed > 0:
@@ -143,7 +155,7 @@ def main():
                 if delay > 0:
                     time.sleep(delay)
             if adaptive:
-                apply_commands(feed, controller, run_id, send)
+                applied += apply_commands(feed, controller, run_id, send)
             for junction_id, tls_id in JUNCTIONS.items():
                 send(TOPIC_RAW, {
                     "run_id": run_id,
@@ -156,12 +168,30 @@ def main():
                     **read_junction(tls_id),
                     "current_plan": controller.current[junction_id],
                 })
+        sim_end = traci.simulation.getTime()
     finally:
         traci.close()
         if feed:
             feed.close()
         close()
-    print("Bitti:", run_id, file=sys.stderr)
+    if args.output_dir:
+        write_run_info(args, run_id, sim_end, applied, time.time() - started)
+    print(f"Bitti: {run_id} (t={sim_end:.0f} sn, uygulanan komut={applied})", file=sys.stderr)
+
+
+def write_run_info(args, run_id, sim_end, applied, wall_s):
+    info = {
+        "run_id": run_id,
+        "scenario": args.scenario,
+        "control_mode": args.control,
+        "seed": args.seed,
+        "speed": args.speed,
+        "sim_end_s": sim_end,
+        "wall_time_s": round(wall_s, 1),
+        "applied_commands": applied,
+        "finished_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    (args.output_dir / "run.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
