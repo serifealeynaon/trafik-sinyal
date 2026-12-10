@@ -1,6 +1,7 @@
 import argparse
 import base64
 import io
+import json
 import os
 import sys
 import urllib.error
@@ -31,6 +32,7 @@ STEPS = {
     "apply_latency_ms": "SUMO'da uygulama",
 }
 STEP_COLORS = ["#c7c7c7", "#ff7f0e", "#2ca02c", "#1f77b4"]
+LATE_MARGIN_MS = 30000
 SCENARIO_NAMES = {"s1_normal": "S1 Normal", "s2_yogun": "S2 Yoğun", "s3_bozulma": "S3 Bozulma"}
 
 
@@ -53,18 +55,29 @@ def describe(series, name):
     }
 
 
-def latency_tables(run_filter):
+def run_condition(pattern, results):
+    if pattern:
+        return f"run_id LIKE '{pattern}'", pattern
+    ids = sorted(json.loads(p.read_text(encoding="utf-8"))["run_id"]
+                 for p in results.glob("*-adaptive-*/run.json"))
+    if not ids:
+        return "run_id LIKE '%-adaptive-%'", "%-adaptive-%"
+    return "run_id IN (" + ", ".join(f"'{i}'" for i in ids) + ")", f"{len(ids)} koşu ({results})"
+
+
+def latency_tables(cond):
     commands = query(
         "SELECT run_id, junction_id, command_id, plan_id, sim_time, e2e_latency_ms, spark_latency_ms, "
-        f"decision_latency_ms, apply_latency_ms FROM v_latency WHERE run_id LIKE '{run_filter}' ORDER BY applied_time"
+        f"decision_latency_ms, apply_latency_ms FROM v_latency WHERE {cond} ORDER BY applied_time"
     )
     windows = query(
-        "SELECT spark_out_ts_ms - max_event_ts_ms AS spark_window_ms FROM traffic_indicators FINAL "
-        f"WHERE run_id LIKE '{run_filter}'"
+        "SELECT i.spark_out_ts_ms - i.max_event_ts_ms AS spark_window_ms FROM traffic_indicators AS i FINAL "
+        f"INNER JOIN (SELECT run_id, max(event_ts_ms) AS run_end_ms FROM traffic_raw WHERE {cond} GROUP BY run_id) AS r "
+        f"ON i.run_id = r.run_id WHERE i.spark_out_ts_ms <= r.run_end_ms + {LATE_MARGIN_MS}"
     )
     ingest = query(
         "SELECT toUnixTimestamp64Milli(ingest_time) - event_ts_ms AS ingest_ms FROM traffic_raw "
-        f"WHERE run_id LIKE '{run_filter}'"
+        f"WHERE {cond}"
     )
     if not commands.empty:
         commands["scenario"] = commands["run_id"].str.split("-").str[0]
@@ -81,10 +94,10 @@ def latency_tables(run_filter):
     return commands, pd.DataFrame(rows)
 
 
-def resource_table(run_filter):
+def resource_table(cond):
     bounds = query(
         "SELECT min(event_time) AS start, max(event_time) AS end FROM traffic_raw "
-        f"WHERE run_id LIKE '{run_filter}'"
+        f"WHERE {cond}"
     )
     if bounds.empty or pd.isna(bounds.loc[0, "start"]):
         return pd.DataFrame()
@@ -130,18 +143,20 @@ def distribution_chart(commands, out):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--runs", default="%-adaptive-%", help="run_id için LIKE deseni")
+    parser.add_argument("--runs", help="run_id için LIKE deseni, verilmezse results altındaki run.json dosyaları kullanılır")
+    parser.add_argument("--results", type=Path, default=ROOT / "results")
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "analysis")
     args = parser.parse_args()
 
     try:
-        commands, summary = latency_tables(args.runs)
-        resources = resource_table(args.runs)
+        cond, label = run_condition(args.runs, args.results)
+        commands, summary = latency_tables(cond)
+        resources = resource_table(cond)
     except (urllib.error.URLError, OSError) as err:
         print(f"ClickHouse'a bağlanılamadı ({CH_URL}): {err}", file=sys.stderr)
         return 1
     if summary.empty:
-        print(f"'{args.runs}' desenine uyan koşu yok", file=sys.stderr)
+        print(f"{label} için kayıt yok", file=sys.stderr)
         return 1
 
     figures = args.out / "figures"
@@ -155,7 +170,7 @@ def main():
         resources.to_csv(args.out / "resources_summary.csv", index=False)
 
     with pd.option_context("display.width", 160, "display.max_columns", 20):
-        print(f"Desen: {args.runs} -> {args.out}")
+        print(f"Koşular: {label} -> {args.out}")
         print(summary.to_string(index=False))
         if not resources.empty:
             print(resources.to_string(index=False))

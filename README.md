@@ -287,9 +287,11 @@ Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
 Adaptif koşulardan sonra, servisler ayaktayken ClickHouse'taki ölçümlerden gecikme ve kaynak özeti çıkarılır:
 
 ```bash
-python experiments/analysis/latency.py                     # tüm adaptif koşular
+python experiments/analysis/latency.py                     # results/ altındaki adaptif koşular
 python experiments/analysis/latency.py --runs "s2_yogun-%"  # yalnızca S2
 ```
+
+Desen verilmezse koşular `results/*-adaptive-*/run.json` dosyalarındaki `run_id` değerleriyle seçilir, böylece eski deneme koşuları sonuçlara karışmaz. `run.json` yoksa tüm adaptif koşular kullanılır.
 
 | Çıktı | İçerik |
 |---|---|
@@ -300,6 +302,8 @@ python experiments/analysis/latency.py --runs "s2_yogun-%"  # yalnızca S2
 | `figures/latency_distribution.png` | Adım bazında gecikme dağılımı |
 
 Uçtan uca gecikmenin büyük kısmı tasarım gereğidir: kararı tetikleyen penceredeki ilk kayıt pencere süresi kadar (`WINDOW_SECONDS`) bekler, Spark pencereyi watermark (`WATERMARK_SECONDS`) dolunca ve bir sonraki tetiklemede (`SPARK_TRIGGER_SECONDS`) yazar.
+
+Watermark tüm koşular için ortaktır. Bu yüzden bir koşunun son penceresi, ancak sonraki koşunun verisi geldiğinde kapanır. Koşu bittikten sonra yazılan bu pencereler Spark gecikmesi hesabına katılmaz.
 
 ### Durdurma
 
