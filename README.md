@@ -268,6 +268,7 @@ python experiments/analysis/plots.py
 | `mean_travel_s` | tripinfo | Ortalama seyahat süresi |
 | `mean_time_loss_s` | tripinfo | Serbest akışa göre ortalama zaman kaybı |
 | `mean_stops` | tripinfo | Araç başına duruş sayısı |
+| `mean_speed_kmh` | tripinfo | Araç başına ortalama yolculuk hızı (rota uzunluğu / yolculuk süresi) |
 | `throughput_vph` | tripinfo | Saatte yolculuğunu tamamlayan araç sayısı |
 | `mean_halting`, `max_halting` | summary | Ağda duran araç sayısının ortalaması ve en yükseği |
 
