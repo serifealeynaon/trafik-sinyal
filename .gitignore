@@ -8,7 +8,11 @@ __pycache__/
 .idea/
 .vscode/
 
-results/
+results/**
+!results/**/
+!results/**/tripinfo.xml
+!results/**/run.json
+!results/**/*.csv
 *.tripinfo.xml
 *.summary.xml
 *.queue.xml

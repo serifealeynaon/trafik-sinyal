@@ -293,6 +293,8 @@ Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümü
 
 Trafik performans metrikleri Kafka verisinden değil, deney koşularının SUMO çıktılarından (`results/<senaryo>-<mod>-seed<n>/tripinfo.xml`, `summary.xml`) hesaplanır.
 
+Repoda her koşunun `tripinfo.xml` ve `run.json` dosyaları ile `results/` altındaki CSV özetleri tutulur. Koşu başına yaklaşık 1 MB olan `summary.xml` repoya alınmaz; duran araç metrikleri `metrics_runs.csv` içinde yer alır. Analizi sıfırdan üretmek için koşular `run_all.py` ile yeniden çalıştırılır.
+
 ```bash
 pip install -r experiments/analysis/requirements.txt
 python experiments/analysis/analyze.py
