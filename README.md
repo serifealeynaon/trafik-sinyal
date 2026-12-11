@@ -347,6 +347,41 @@ docker compose down -v     # veriyi de siler (temiz başlangıç)
 
 Ayrıntılı adımlar geliştirme ilerledikçe eklenecektir.
 
+## Yapılandırma
+
+Tüm servisler ayarlarını kök dizindeki `.env` dosyasından okur. Dosya `.env.example` kopyalanarak oluşturulur ve depoya eklenmez. Kodda sabit adres, şifre veya süre yoktur. Değer değiştirildikten sonra ilgili servis yeniden başlatılır (`docker compose up -d <servis>`).
+
+| Değişken | Varsayılan | Kullanan | Açıklama |
+|---|---|---|---|
+| `COMPOSE_PROJECT_NAME` | `trafik-sinyal` | Compose, system-metrics | Container'ların bağlı olduğu proje adı |
+| `KAFKA_INTERNAL_BOOTSTRAP` | `kafka:9092` | Tüm container'lar | Docker ağı içindeki Kafka adresi |
+| `KAFKA_EXTERNAL_PORT` | `9094` | Yerel script'ler | Bilgisayardan Kafka'ya bağlanılan port |
+| `KAFKA_UI_PORT` | `8080` | kafka-ui | Kafka UI portu |
+| `TOPIC_TRAFFIC_RAW` | `traffic.raw` | runner, Spark, ClickHouse | Ham trafik ölçümleri |
+| `TOPIC_TRAFFIC_INDICATORS` | `traffic.indicators` | Spark, karar servisi, ClickHouse | Pencere göstergeleri |
+| `TOPIC_SIGNAL_COMMANDS` | `signal.commands` | karar servisi, runner, ClickHouse | Plan değişikliği komutları |
+| `TOPIC_SIGNAL_APPLIED` | `signal.applied` | runner, ClickHouse | Uygulanan komutlar |
+| `TOPIC_PARTITIONS` | `3` | kafka-init | Topic başına partition sayısı |
+| `CLICKHOUSE_HTTP_PORT` | `8123` | ClickHouse, analiz | HTTP portu |
+| `CLICKHOUSE_NATIVE_PORT` | `9000` | ClickHouse | Native protokol portu |
+| `CLICKHOUSE_DB` | `traffic` | ClickHouse, Grafana, analiz | Veritabanı adı |
+| `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD` | `traffic`, `change_me` | ClickHouse, Grafana, analiz | Veritabanı kullanıcısı |
+| `GRAFANA_PORT` | `3000` | Grafana | Arayüz portu |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `change_me` | Grafana | Yönetici hesabı |
+| `METRICS_INTERVAL_SECONDS` | `5` | system-metrics | Container kaynak ölçüm aralığı |
+| `WINDOW_SECONDS` | `10` | Spark | Gösterge penceresinin uzunluğu |
+| `WATERMARK_SECONDS` | `5` | Spark | Geç gelen mesajlar için bekleme payı |
+| `SPARK_TRIGGER_SECONDS` | `2` | Spark | Mikro-batch aralığı |
+| `SPARK_STARTING_OFFSETS` | `latest` | Spark | İlk açılışta Kafka'dan okumaya başlanan konum |
+| `SPARK_UI_PORT` | `4040` | Spark | Spark UI portu |
+| `SPARK_CORES`, `SPARK_DRIVER_MEMORY` | `2`, `1g` | Spark | Spark'a ayrılan çekirdek ve bellek |
+| `SCENARIO` | `s1_normal` | runner | Varsayılan senaryo |
+| `CONTROL_MODE` | `fixed` | runner | `fixed` veya `adaptive` |
+| `SEED` | `1` | runner | Varsayılan rastgele tohum |
+| `SIM_SPEED` | `5` | runner | Gerçek zamana göre simülasyon hızı |
+
+Karar eşikleri ve sinyal planları `.env` yerine kendi dosyalarındadır: `control/config/thresholds.yaml` ve `sim/config/signal_plans.yaml`.
+
 ## Kaynaklar
 
 Harita verisi © OpenStreetMap contributors.
