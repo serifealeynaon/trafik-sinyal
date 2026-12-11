@@ -211,10 +211,10 @@ Planlar `sim/config/signal_plans.yaml` içinde tanımlıdır. Her kavşakta iki 
 | Plan | Seviye | Ana yön / yan yön yeşil (J1, J3) | Ana yön / yan yön yeşil (J2) |
 |---|---|---|---|
 | `A` | `LOW` | 39 / 39 sn (90 sn çevrim) | 39 / 39 sn |
-| `B` | `MID` | 54 / 24 sn (90 sn çevrim) | 39 / 39 sn |
+| `B` | `MID` | 54 / 24 sn (90 sn çevrim) | 45 / 33 sn |
 | `C` | `HIGH` | 69 / 24 sn (105 sn çevrim) | 39 / 39 sn |
 
-`A`, ağın sabit zamanlı programıyla aynıdır. Bir planın süreleri kavşak bazında `junctions` altında ayrıca tanımlanabilir. J2'de iki yön de yoğun trafikte doygunluğa ulaştığından, ayar sonucunda (bkz. [Kontrol parametrelerinin ayarı](#kontrol-parametrelerinin-ayarı)) en iyi sonuç dengeli bölüşümle alınmıştır. Ana yön, kavşaktan geçen akışların hangi yeşil fazda toplandığına göre belirlenmiştir (`main_phase`: J1 ve J2'de faz 0, J3'te faz 2). Plan değişikliği faz ortasında yapılır: aktif faz korunur, kalan süresi yeni planın faz süresine göre ayarlanır. Böylece sarı faz atlanmaz.
+`A`, ağın sabit zamanlı programıyla aynıdır. Bir planın süreleri kavşak bazında `junctions` altında ayrıca tanımlanabilir. J2'de iki yön de yoğun trafikte doygunluğa ulaştığından ana yöne güçlü ağırlık zarar verir: ayar sonucunda (bkz. [Kontrol parametrelerinin ayarı](#kontrol-parametrelerinin-ayarı)) J2 için `B`'de hafif ağırlık (45 / 33), `C`'de dengeli bölüşüm en iyi sonucu vermiştir. Bu yüzden J2'ye `HIGH` komutu geldiğinde süreler `A` ile aynı kalır. Ana yön, kavşaktan geçen akışların hangi yeşil fazda toplandığına göre belirlenmiştir (`main_phase`: J1 ve J2'de faz 0, J3'te faz 2). Plan değişikliği faz ortasında yapılır: aktif faz korunur, kalan süresi yeni planın faz süresine göre ayarlanır. Böylece sarı faz atlanmaz.
 
 ### Karar servisi
 
@@ -284,7 +284,7 @@ Ayar, deneylerde kullanılan seed'lerden (1, 2, 3) bağımsız olsun diye varsay
 
 | Aşama | Sonuç |
 |---|---|
-| Plan süreleri | Tüm kavşaklarda ana yöne ağırlık veren başlangıç planları S2'de zaman kaybını %24 artırdı. J2 için dengeli bölüşüme geçilince fark %−0,6'ya indi (S2'de %−1,9) |
+| Plan süreleri | Tüm kavşaklarda ana yöne ağırlık veren başlangıç planları S2'de zaman kaybını %24 artırdı. J2'de `C` dengeli (39 / 39) yapılınca fark %−0,6'ya indi (S2'de %−1,9). J2'de `B` 45 / 33 yapılınca S3'te de etki oluştu: toplam %−0,8 (S2 %−1,8, S3 %−0,6). `C`'de J2'yi 69 / 24 bırakmak S2'de zaman kaybını %45 artırıyor |
 | Eşikler | 52 aday içinde en iyisi mevcut ayarla aynı sonucu verdi (MID 6/4, HIGH 10/7–8, 3 pencere). MID eşiği 3–4'e indirildiğinde veya 2 ardışık pencere yeterli sayıldığında S1 ve S3'te gereksiz plan değişiklikleri zaman kaybını %4–5 artırdı. MID eşiği 8 olduğunda S2'de kazanç kalmadı |
 
 Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümündeki adımlar çalıştırılır.

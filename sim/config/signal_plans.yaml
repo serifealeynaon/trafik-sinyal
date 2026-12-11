@@ -12,8 +12,8 @@ plans:
     side_green_s: 24
     junctions:
       J2:
-        main_green_s: 39
-        side_green_s: 39
+        main_green_s: 45
+        side_green_s: 33
   C:
     description: Ana yöne yüksek ağırlık, uzatılmış çevrim
     main_green_s: 69
