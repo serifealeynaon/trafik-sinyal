@@ -101,6 +101,13 @@ def aggregate(runs):
     return table.reset_index()
 
 
+def improvement(metric, fixed, adaptive):
+    if not fixed:
+        return float("nan")
+    gain = fixed - adaptive if metric in LOWER_IS_BETTER else adaptive - fixed
+    return round(gain / fixed * 100, 1) + 0.0
+
+
 def compare(summary):
     rows = []
     for scenario, group in summary.groupby("scenario"):
@@ -110,15 +117,12 @@ def compare(summary):
         for metric in METRICS:
             fixed = by_control.loc["fixed", f"{metric}_mean"]
             adaptive = by_control.loc["adaptive", f"{metric}_mean"]
-            change = (adaptive - fixed) / fixed * 100 if fixed else float("nan")
-            better = change < 0 if metric in LOWER_IS_BETTER else change > 0
             rows.append({
                 "scenario": scenario,
                 "metric": metric,
                 "fixed": fixed,
                 "adaptive": adaptive,
-                "change_pct": round(change, 1),
-                "adaptive_better": bool(better),
+                "improvement_pct": improvement(metric, fixed, adaptive),
             })
     return pd.DataFrame(rows)
 

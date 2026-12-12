@@ -280,8 +280,13 @@ Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
 |---|---|
 | `metrics_runs.csv` | Koşu bazında metrikler |
 | `metrics_summary.csv` | Senaryo × kontrol modu bazında ortalama ve standart sapma |
-| `comparison.csv` | Sabit zamanlıya göre adaptifin yüzde değişimi |
+| `comparison.csv` | Sabit zamanlıya göre adaptifin iyileşme yüzdesi (`improvement_pct`) |
 | `figures/*.png` | Metrik sütun grafikleri ve duran araç zaman serisi |
+
+İyileşme yüzdesi her metrikte artı değer adaptifin daha iyi olduğunu gösterecek şekilde hesaplanır:
+
+- Düşük olması istenen metrikler (bekleme, seyahat süresi, zaman kaybı, duruş, duran araç): `(sabit − adaptif) / sabit × 100`
+- Yüksek olması istenen metrikler (hız, throughput): `(adaptif − sabit) / sabit × 100`
 
 ### Gecikme ve kaynak analizi
 
