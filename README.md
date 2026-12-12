@@ -311,6 +311,27 @@ Uçtan uca gecikmenin büyük kısmı tasarım gereğidir: kararı tetikleyen pe
 
 Watermark tüm koşular için ortaktır. Bu yüzden bir koşunun son penceresi, ancak sonraki koşunun verisi geldiğinde kapanır. Koşu bittikten sonra yazılan bu pencereler Spark gecikmesi hesabına katılmaz.
 
+### Akış hızı ve sürekliliği
+
+Aynı koşular için saniyedeki kayıt sayısı ve akışta kopma olup olmadığı ClickHouse'taki kayıtlardan hesaplanır:
+
+```bash
+python experiments/analysis/stream_metrics.py
+```
+
+Sonuç `results/analysis/stream_summary.csv` dosyasına koşu bazında yazılır:
+
+| Sütun | Açıklama |
+|---|---|
+| `records`, `records_per_s` | `traffic.raw` kayıt sayısı ve saniyedeki ortalaması |
+| `missing_records`, `duplicate_records` | Beklenen simülasyon adımlarına göre eksik ve tekrar eden kayıtlar |
+| `max_gap_ms` | Aynı kavşağın ardışık iki kaydı arasındaki en uzun süre |
+| `windows_expected`, `windows_written` | Koşu bitmeden kapanması gereken ve Spark'ın yazdığı pencereler |
+| `late_records` | Watermark'tan sonra geldiği için pencereye girmeyen kayıtlar |
+| `continuity_pct`, `window_continuity_pct` | Alınan kayıtların ve yazılan pencerelerin beklenene oranı |
+
+Kayıt hızı simülasyonun ürettiği yüktür (kavşak sayısı × simülasyon hızı), sistemin üst sınırı değildir.
+
 ### Durdurma
 
 ```bash
