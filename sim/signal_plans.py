@@ -8,10 +8,19 @@ PHASE_COUNT = 4
 
 
 @dataclass(frozen=True)
-class Plan:
-    plan_id: str
+class Split:
     main_green_s: float
     side_green_s: float
+
+
+@dataclass(frozen=True)
+class Plan:
+    plan_id: str
+    split: Split
+    junctions: dict
+
+    def split_for(self, junction_id):
+        return self.junctions.get(junction_id, self.split)
 
 
 @dataclass(frozen=True)
@@ -22,18 +31,26 @@ class SignalPlans:
     main_phase: dict
 
     def durations(self, plan_id, junction_id):
-        plan = self.plans[plan_id]
+        split = self.plans[plan_id].split_for(junction_id)
         main = self.main_phase[junction_id]
         durations = [self.yellow_s] * PHASE_COUNT
-        durations[main] = plan.main_green_s
-        durations[(main + 2) % PHASE_COUNT] = plan.side_green_s
+        durations[main] = split.main_green_s
+        durations[(main + 2) % PHASE_COUNT] = split.side_green_s
         return durations
+
+
+def parse_split(spec):
+    return Split(float(spec["main_green_s"]), float(spec["side_green_s"]))
 
 
 def load_signal_plans(path):
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     plans = {
-        str(plan_id): Plan(str(plan_id), float(spec["main_green_s"]), float(spec["side_green_s"]))
+        str(plan_id): Plan(
+            str(plan_id),
+            parse_split(spec),
+            {str(j): parse_split(s) for j, s in (spec.get("junctions") or {}).items()},
+        )
         for plan_id, spec in data["plans"].items()
     }
     main_phase = {str(junction_id): int(index) for junction_id, index in data["main_phase"].items()}
@@ -43,6 +60,9 @@ def load_signal_plans(path):
     invalid = {junction_id: index for junction_id, index in main_phase.items() if index not in (0, 2)}
     if invalid:
         raise ValueError(f"main_phase yalnızca 0 veya 2 olabilir: {invalid}")
+    unknown = sorted({j for plan in plans.values() for j in plan.junctions} - set(main_phase))
+    if unknown:
+        raise ValueError(f"main_phase içinde olmayan kavşak için plan tanımı: {unknown}")
     return SignalPlans(default_plan, float(data["yellow_s"]), plans, main_phase)
 
 

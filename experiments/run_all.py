@@ -1,21 +1,30 @@
 import argparse
+import os
+import shutil
 import subprocess
+import sys
+import time
 from pathlib import Path
 
 import sumolib
+from confluent_kafka.admin import AdminClient
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT / ".env")
+
 NET = ROOT / "sim" / "network" / "izmit.net.xml"
 ROUTES = ROOT / "sim" / "output" / "routes"
+RUNNER = ROOT / "sim" / "runner.py"
 RESULTS = ROOT / "results"
 SCENARIOS = ["s1_normal", "s2_yogun", "s3_bozulma"]
+MODES = ["fixed", "adaptive"]
 SEEDS = [1, 2, 3]
 MAX_TIME = 3600
+BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP") or f"localhost:{os.getenv('KAFKA_EXTERNAL_PORT', '9094')}"
 
 
-def run_fixed(scenario, seed):
-    out = RESULTS / f"{scenario}-fixed-seed{seed}"
-    out.mkdir(parents=True, exist_ok=True)
+def run_fixed(scenario, seed, out):
     cmd = [
         sumolib.checkBinary("sumo"),
         "-n", NET,
@@ -28,17 +37,57 @@ def run_fixed(scenario, seed):
         "--no-warnings", "true",
     ]
     subprocess.run([str(c) for c in cmd], check=True)
-    print("Tamam:", out.name)
+
+
+def run_adaptive(scenario, seed, out, speed):
+    cmd = [
+        sys.executable, RUNNER,
+        "--scenario", scenario,
+        "--control", "adaptive",
+        "--seed", seed,
+        "--end", MAX_TIME,
+        "--speed", speed,
+        "--output-dir", out,
+    ]
+    subprocess.run([str(c) for c in cmd], check=True)
+
+
+def check_kafka():
+    try:
+        AdminClient({"bootstrap.servers": BOOTSTRAP}).list_topics(timeout=5)
+    except Exception as exc:
+        raise SystemExit(f"Kafka'ya bağlanılamadı ({BOOTSTRAP}): {exc}. Önce 'docker compose up -d' çalıştırın.")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scenarios", nargs="+", default=SCENARIOS)
+    parser.add_argument("--scenarios", nargs="+", choices=SCENARIOS, default=SCENARIOS)
+    parser.add_argument("--modes", nargs="+", choices=MODES, default=["fixed"])
     parser.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
+    parser.add_argument("--speed", type=float, default=2.0)
+    parser.add_argument("--pause", type=float, default=15.0)
+    parser.add_argument("--skip-existing", action="store_true")
     args = parser.parse_args()
-    for scenario in args.scenarios:
-        for seed in args.seeds:
-            run_fixed(scenario, seed)
+
+    if "adaptive" in args.modes:
+        check_kafka()
+    runs = [(m, s, seed) for m in args.modes for s in args.scenarios for seed in args.seeds]
+    for index, (mode, scenario, seed) in enumerate(runs, start=1):
+        out = RESULTS / f"{scenario}-{mode}-seed{seed}"
+        if args.skip_existing and (out / "tripinfo.xml").exists() and (out / "summary.xml").exists():
+            print(f"[{index}/{len(runs)}] Atlandı: {out.name}")
+            continue
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        print(f"[{index}/{len(runs)}] Başladı: {out.name}", flush=True)
+        started = time.time()
+        if mode == "fixed":
+            run_fixed(scenario, seed, out)
+        else:
+            run_adaptive(scenario, seed, out, args.speed)
+            if index < len(runs):
+                time.sleep(args.pause)
+        print(f"[{index}/{len(runs)}] Tamam: {out.name} ({time.time() - started:.0f} sn)", flush=True)
 
 
 if __name__ == "__main__":
