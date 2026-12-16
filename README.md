@@ -284,7 +284,7 @@ Ayar, deneylerde kullanılan seed'lerden (1, 2, 3) bağımsız olsun diye varsay
 
 | Aşama | Sonuç |
 |---|---|
-| Plan süreleri | Tüm kavşaklarda ana yöne ağırlık veren başlangıç planları S2'de zaman kaybını %24 artırdı. J2'de `C` dengeli (39 / 39) yapılınca fark %−0,6'ya indi (S2'de %−1,9). J2'de `B` 45 / 33 yapılınca S3'te de etki oluştu: toplam %−0,8 (S2 %−1,8, S3 %−0,6). `C`'de J2'yi 69 / 24 bırakmak S2'de zaman kaybını %45 artırıyor |
+| Plan süreleri | Tüm kavşaklarda ana yöne ağırlık veren başlangıç planları zaman kaybını ortalamada %24, S2'de %53 artırdı. J2'de `C` dengeli (39 / 39) yapılınca fark %−0,6'ya indi (S2'de %−1,9). J2'de `B` 45 / 33 yapılınca S3'te de etki oluştu: toplam %−0,8 (S2 %−1,8, S3 %−0,6). `C`'de J2'yi 69 / 24 bırakmak S2'de zaman kaybını %45 artırıyor |
 | Eşikler | 52 aday içinde en iyisi mevcut ayarla aynı sonucu verdi (MID 6/4, HIGH 10/7–8, 3 pencere). MID eşiği 3–4'e indirildiğinde veya 2 ardışık pencere yeterli sayıldığında S1 ve S3'te gereksiz plan değişiklikleri zaman kaybını %4–5 artırdı. MID eşiği 8 olduğunda S2'de kazanç kalmadı |
 
 Ardından metrikler ve grafikler için [Deney analizi](#deney-analizi) bölümündeki adımlar çalıştırılır.
