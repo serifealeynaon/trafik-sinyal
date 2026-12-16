@@ -1,0 +1,11 @@
+{
+  "run_id": "s1_normal-adaptive-seed3-20261211T171912",
+  "scenario": "s1_normal",
+  "control_mode": "adaptive",
+  "seed": 3,
+  "speed": 2.0,
+  "sim_end_s": 1072.0,
+  "wall_time_s": 536.1,
+  "applied_commands": 0,
+  "finished_at": "2026-12-11T17:28:08"
+}
