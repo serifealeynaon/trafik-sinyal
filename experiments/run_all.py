@@ -77,14 +77,18 @@ def main():
         if args.skip_existing and (out / "tripinfo.xml").exists() and (out / "summary.xml").exists():
             print(f"[{index}/{len(runs)}] Atlandı: {out.name}")
             continue
+        work = RESULTS / ".partial" / out.name
         shutil.rmtree(out, ignore_errors=True)
-        out.mkdir(parents=True)
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
         print(f"[{index}/{len(runs)}] Başladı: {out.name}", flush=True)
         started = time.time()
         if mode == "fixed":
-            run_fixed(scenario, seed, out)
+            run_fixed(scenario, seed, work)
+            work.rename(out)
         else:
-            run_adaptive(scenario, seed, out, args.speed)
+            run_adaptive(scenario, seed, work, args.speed)
+            work.rename(out)
             if index < len(runs):
                 time.sleep(args.pause)
         print(f"[{index}/{len(runs)}] Tamam: {out.name} ({time.time() - started:.0f} sn)", flush=True)

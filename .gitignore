@@ -13,6 +13,7 @@ results/**
 !results/**/tripinfo.xml
 !results/**/run.json
 !results/**/*.csv
+results/.partial/
 *.tripinfo.xml
 *.summary.xml
 *.queue.xml
