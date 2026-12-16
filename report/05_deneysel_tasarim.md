@@ -85,6 +85,6 @@ Gecikme ortalama, medyan ve p95 değerleriyle raporlanır.
 ## 5.5 Geçerlilik ve sınırlılıklar
 
 - Talep sentetiktir ve gerçek sayımla kalibre edilmemiştir. Sonuçlar mutlak değer olarak değil, aynı koşullar altında iki yöntemin farkı olarak yorumlanmalıdır.
-- Adaptif koşular gerçek zamanlı çalıştığından bilgisayarın o anki yükü kararların uygulandığı simülasyon anını birkaç saniye kaydırabilir. Bu etki koşular arasında rastgele dağılır ve seed tekrarıyla birlikte ortalamaya yansır.
+- Adaptif koşular gerçek zamanlı çalıştığından bilgisayarın o anki yükü kararların uygulandığı simülasyon anını birkaç saniye kaydırabilir. Bu etki koşular arasında rastgele dağılır ve seed tekrarıyla birlikte ortalamaya yansır. Bellek yetersizliğinde ise gecikme çok büyür ve komutlar hiç uygulanmayabilir. Bu durum 7,8 GB belleğe sahip bir bilgisayarda gözlenmiştir. Bu nedenle adaptif koşuların geçerliliği, `run.json` içindeki uygulanan komut sayısı ve gecikme ölçümleriyle kontrol edilmelidir.
 - Üç seed, istatistiksel anlamlılık testi için sınırlı bir örneklemdir. Bu nedenle farklar standart sapmayla birlikte verilmiş, seed'ler arasında yönü değişen farklar "belirgin değil" olarak yorumlanmıştır.
 - Eşik ve planlar tek bir koridor için ayarlanmıştır. Farklı ağlarda yeniden ayarlanmaları gerekir. Ayar aracı (`tune_control.py`) bunun için doğrudan kullanılabilir.
