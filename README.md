@@ -378,7 +378,21 @@ docker compose down        # servisleri durdurur, veriyi korur
 docker compose down -v     # veriyi de siler (temiz başlangıç)
 ```
 
-Ayrıntılı adımlar geliştirme ilerledikçe eklenecektir.
+## Sorun giderme
+
+| Belirti | Neden ve çözüm |
+|---|---|
+| `docker compose` komutları Docker'a bağlanamıyor | Docker Desktop çalışmıyordur. Açılıp `docker info` komutu hata vermeden çalışana kadar beklenir |
+| Bir servis port çakışması nedeniyle açılmıyor | Port başka bir uygulamada kullanılıyordur. `.env` içindeki ilgili `*_PORT` değeri değiştirilir |
+| `kafka-init` veya Kafka'ya bağlı servisler başlamıyor | İlk açılışta Kafka'nın sağlık kontrolünü geçmesi biraz sürer. `docker compose ps` ile Kafka'nın `healthy` olduğu görülene kadar beklenir, gerekirse `docker compose logs kafka` incelenir |
+| Grafana panelleri boş | Seçili koşuya ait veri yoktur. Üstteki **Koşu** seçicisinden en yeni koşu seçilir veya sahte veri üreticisi çalıştırılır |
+| Adaptif koşuda hiç komut uygulanmıyor | Trafik eşikleri aşmamış olabilir (S1'de beklenen durum). `docker compose logs decision-service` ile pencerelerin geldiği, `docker compose logs spark` ile Spark işinin çalıştığı kontrol edilir |
+| Koşunun son penceresi ClickHouse'a geç yazılıyor | Watermark tüm koşular için ortaktır, son pencere sonraki koşunun verisi gelince kapanır. Kontrol kararlarını etkilemez, analiz betikleri bu pencereleri ayırır |
+| ClickHouse tablo tanımı değişikliği uygulanmıyor | Tablo script'leri yalnızca ilk açılışta çalışır. `docker compose down -v` ile veri silinip servisler yeniden başlatılır |
+| `docker compose down` "network in use" hatası veriyor | Ağa bağlı kalmış bir `sim-runner` container'ı vardır. `docker compose --profile sim down` kullanılır |
+| Windows'ta Git Bash ile `-v ./results:/app/results` yanlış klasörü bağlıyor | Git Bash yolları dönüştürür. Komutun başına `MSYS_NO_PATHCONV=1` eklenir veya PowerShell kullanılır |
+| Deney serisi yarıda kesildi (bilgisayar uyku moduna geçti vb.) | Aynı komut `--skip-existing` ile yeniden çalıştırılır. Tamamlanan koşular atlanır, yarım kalan koşu baştan yapılır. Adaptif koşular gerçek zamanlı olduğu için seri boyunca bilgisayarın uykuya geçmemesi gerekir |
+| Analiz betikleri ClickHouse'a bağlanamıyor | `latency.py` ve `stream_metrics.py` servisler açıkken çalıştırılır. `.env` içindeki `CLICKHOUSE_HTTP_PORT` ve kullanıcı bilgileri kontrol edilir |
 
 ## Yapılandırma
 
