@@ -371,6 +371,16 @@ Sonuç `results/analysis/stream_summary.csv` dosyasına koşu bazında yazılır
 
 Kayıt hızı simülasyonun ürettiği yüktür (kavşak sayısı × simülasyon hızı), sistemin üst sınırı değildir.
 
+### Rapor tabloları
+
+Analiz betikleri çalıştırıldıktan sonra rapordaki tablolar sonuç dosyalarından üretilir:
+
+```bash
+python experiments/analysis/report_tables.py
+```
+
+`results/analysis/tables.md` dosyasına iyileşme özeti, senaryo bazında metrikler (ortalama ± standart sapma), uygulanan komut sayısı, gecikme, akış sürekliliği ve kaynak kullanımı tabloları yazılır. Sayılar ondalık virgülle, iyileşme yüzdeleri işaretli gösterilir. Gecikme, akış ve kaynak tabloları için önce `latency.py` ve `stream_metrics.py` çalıştırılmış olmalıdır, bu dosyalar yoksa ilgili tablolar atlanır.
+
 ### Durdurma
 
 ```bash
