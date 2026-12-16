@@ -1,0 +1,10 @@
+run_id,duration_s,records,records_per_s,missing_records,duplicate_records,max_gap_ms,windows_expected,windows_written,late_records,continuity_pct,window_continuity_pct
+s1_normal-adaptive-seed1-20261211T170109,521.8,3138,6.01,0,0,531,153,153,0,100.0,100.0
+s1_normal-adaptive-seed2-20261211T171008,527.3,3171,6.01,0,0,527,159,159,0,100.0,100.0
+s1_normal-adaptive-seed3-20261211T171912,534.7,3216,6.01,0,0,545,159,159,0,100.0,100.0
+s2_yogun-adaptive-seed1-20261211T172823,666.8,4008,6.01,0,0,548,198,198,0,100.0,100.0
+s2_yogun-adaptive-seed2-20261211T173946,665.3,3999,6.01,0,0,542,198,198,0,100.0,100.0
+s2_yogun-adaptive-seed3-20261211T175109,664.2,3993,6.01,0,0,542,195,195,0,100.0,100.0
+s3_bozulma-adaptive-seed1-20261211T180231,522.8,3144,6.01,0,0,543,156,156,0,100.0,100.0
+s3_bozulma-adaptive-seed2-20261211T181130,522.8,3144,6.01,0,0,546,153,153,0,100.0,100.0
+s3_bozulma-adaptive-seed3-20261211T182029,530.8,3192,6.01,0,0,538,156,156,0,100.0,100.0
