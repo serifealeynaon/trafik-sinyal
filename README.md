@@ -319,8 +319,13 @@ Planlı durağı olan araçlar (S3'teki arıza aracı) hesaba katılmaz.
 |---|---|
 | `metrics_runs.csv` | Koşu bazında metrikler |
 | `metrics_summary.csv` | Senaryo × kontrol modu bazında ortalama ve standart sapma |
-| `comparison.csv` | Sabit zamanlıya göre adaptifin yüzde değişimi |
+| `comparison.csv` | Sabit zamanlıya göre adaptifin iyileşme yüzdesi (`improvement_pct`) |
 | `figures/*.png` | Metrik sütun grafikleri ve duran araç zaman serisi |
+
+İyileşme yüzdesi her metrikte artı değer adaptifin daha iyi olduğunu gösterecek şekilde hesaplanır:
+
+- Düşük olması istenen metrikler (bekleme, seyahat süresi, zaman kaybı, duruş, duran araç): `(sabit − adaptif) / sabit × 100`
+- Yüksek olması istenen metrikler (hız, throughput): `(adaptif − sabit) / sabit × 100`
 
 ### Gecikme ve kaynak analizi
 
@@ -344,6 +349,27 @@ Desen verilmezse koşular `results/*-adaptive-*/run.json` dosyalarındaki `run_i
 Uçtan uca gecikmenin büyük kısmı tasarım gereğidir: kararı tetikleyen penceredeki ilk kayıt pencere süresi kadar (`WINDOW_SECONDS`) bekler, Spark pencereyi watermark (`WATERMARK_SECONDS`) dolunca ve bir sonraki tetiklemede (`SPARK_TRIGGER_SECONDS`) yazar.
 
 Watermark tüm koşular için ortaktır. Bu yüzden bir koşunun son penceresi, ancak sonraki koşunun verisi geldiğinde kapanır. Koşu bittikten sonra yazılan bu pencereler Spark gecikmesi hesabına katılmaz.
+
+### Akış hızı ve sürekliliği
+
+Aynı koşular için saniyedeki kayıt sayısı ve akışta kopma olup olmadığı ClickHouse'taki kayıtlardan hesaplanır:
+
+```bash
+python experiments/analysis/stream_metrics.py
+```
+
+Sonuç `results/analysis/stream_summary.csv` dosyasına koşu bazında yazılır:
+
+| Sütun | Açıklama |
+|---|---|
+| `records`, `records_per_s` | `traffic.raw` kayıt sayısı ve saniyedeki ortalaması |
+| `missing_records`, `duplicate_records` | Beklenen simülasyon adımlarına göre eksik ve tekrar eden kayıtlar |
+| `max_gap_ms` | Aynı kavşağın ardışık iki kaydı arasındaki en uzun süre |
+| `windows_expected`, `windows_written` | Koşu bitmeden kapanması gereken ve Spark'ın yazdığı pencereler |
+| `late_records` | Watermark'tan sonra geldiği için pencereye girmeyen kayıtlar |
+| `continuity_pct`, `window_continuity_pct` | Alınan kayıtların ve yazılan pencerelerin beklenene oranı |
+
+Kayıt hızı simülasyonun ürettiği yüktür (kavşak sayısı × simülasyon hızı), sistemin üst sınırı değildir.
 
 ### Durdurma
 
