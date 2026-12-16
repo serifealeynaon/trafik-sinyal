@@ -77,14 +77,14 @@ Ayar iki aşamada yürütülmüştür:
 
 | Yapılandırma | S1 | S2 | S3 | Ortalama |
 |---|---|---|---|---|
-| Tüm kavşaklarda ana yöne ağırlık (başlangıç tasarımı) | %0,0 | %+45,6 | %+14,4 | %+20,0 |
-| J2'de `C` dengeli (39/39) | %0,0 | %−1,9 | %0,0 | %−0,6 |
+| Tüm kavşaklarda ana yöne ağırlık (başlangıç tasarımı) | %0,0 | %+52,9 | %+20,1 | %+24,3 |
+| J2'de `B` ve `C` dengeli (39/39) | %0,0 | %−1,9 | %0,0 | %−0,6 |
 | J2'de `B` 45/33, `C` 39/39 (son hâli) | %0,0 | %−1,8 | %−0,6 | %−0,8 |
 
 *Tablo 6.1. Zaman kaybındaki yüzde değişim (seed 4–6, negatif değer iyileşme). Değerler `results/tuning/plans.csv` dosyasındandır.*
 
 Başlangıçta tüm kavşaklarda ana yöne ağırlık veren planlar, özellikle S2'de zaman kaybını belirgin biçimde artırmıştır. Bunun nedeni J2'dir: yoğun trafikte J2'nin iki yönü de doygunluğa ulaşır ve yan yönün yeşil süresinin 24 saniyeye düşmesi yan yolda hızla büyüyen bir kuyruk oluşturur. J2'de `C` planı dengeli bırakıldığında bu etki ortadan kalkmış, `B` planında hafif bir ağırlık (45/33) ise S3'teki arıza sırasında J2'nin tepki verebilmesini sağlamıştır.
 
-Eşik aramasında mevcut değerler (`MID` 6/4, `HIGH` 10/7, 3 pencere) en iyi adaylarla aynı sonucu vermiştir. Eşiklerin düşürülmesi veya 2 pencerenin yeterli sayılması, S1 ve S3'te gereksiz plan değişikliklerine yol açarak zaman kaybını %4–5 artırmıştır. `MID` giriş eşiği 8'e çıkarıldığında ise S2'de kontrol geç devreye girmiş ve kazanç kaybolmuştur.
+Eşik araması, J2'nin `B` ve `C` planları dengeliyken yapılmıştır. Mevcut değerler (`MID` 6/4, `HIGH` 10/7, 3 pencere) %−0,62 ile en iyi aday (%−0,61) düzeyinde kalmış, bu yüzden korunmuştur. `MID` giriş eşiği 3 veya 4'e indirilip 2 pencere yeterli sayıldığında S1 ve S3'te gereksiz plan değişiklikleri oluşmuş, zaman kaybı yaklaşık %4–5 artmıştır. `MID` giriş eşiği 8'e çıkarıldığında ise S2'de kontrol geç devreye girmiş ve kazanç kaybolmuştur.
 
 Bu sonuçlar, bu koridorda eşik tabanlı kontrolün kazanç alanının dar olduğunu da göstermektedir. Etki, kontrolün çoğunlukla devreye girdiği S2'de yoğunlaşır. Deney seed'leriyle elde edilen sonuçlar Bölüm 8'de verilmiştir.
