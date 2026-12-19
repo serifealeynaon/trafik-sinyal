@@ -1,0 +1,9 @@
+service,samples,cpu_mean,cpu_max,mem_mean_mib,mem_max_mib
+spark,1058,43.9,493.7,1189.7,1315.0
+kafka,1058,34.4,256.3,933.6,1104.5
+clickhouse,1058,27.4,154.9,743.5,901.7
+sim-runner,1058,5.1,171.6,134.1,148.1
+grafana,1058,0.5,7.6,78.8,80.9
+system-metrics,1058,0.3,1.5,29.1,31.7
+decision-service,1058,0.1,0.4,22.3,24.5
+kafka-ui,1058,0.1,1.9,312.5,322.7
