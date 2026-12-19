@@ -80,6 +80,18 @@ Bu bölümdeki tablolar `experiments/analysis/report_tables.py` ile `results/ana
 
 *Şekil 8.4. Ağdaki duran araç sayısının zamana göre değişimi (üç seed ortalaması, 30 sn hareketli ortalama).*
 
+### 8.1.1 Trafik sonuçlarının yorumu
+
+**S1 Normal.** Kuyruklar `MID` giriş eşiğine üç ardışık pencere boyunca ulaşmadığı için hiç komut üretilmemiştir. Sistem sabit programın aynısı olan `A` planında kalmış ve iki yöntemin sonuçları birebir aynı çıkmıştır. Adaptif kontrol ihtiyaç olmayan durumda trafiğe müdahale etmemektedir.
+
+**S2 Yoğun.** Kazancın görüldüğü tek senaryodur. Zaman kaybı ve bekleme süresi üç seed'in hepsinde azalmıştır, ancak büyüklüğü seed'e göre belirgin biçimde değişir: zaman kaybındaki iyileşme seed 1, 2 ve 3 için sırasıyla %0,4, %1,3 ve %5,9'dur. Ortalama değer büyük ölçüde üçüncü seed'den gelmektedir ve iki yöntem arasındaki fark (3,2 sn) seed'ler arası standart sapmanın (yaklaşık 10 sn) altındadır. Bu nedenle sonuç, tutarlı yönde fakat küçük bir iyileşme olarak okunmalıdır.
+
+Komutların kavşaklara dağılımı kazancın kaynağını gösterir. J1 hiç komut almamıştır. S2'deki 16 komutun 9'u J3'e, 7'si J2'ye gitmiştir. J2'de `C` planı `A` ile aynı süreleri verdiğinden J2 komutlarının yalnızca biri (`B`, seed 2) yeşil süreleri gerçekten değiştirmiştir. Seed 1 ve seed 3'teki iyileşme bu nedenle J3'teki plan değişikliklerinden kaynaklanmaktadır.
+
+**S3 Bozulma.** Anlamlı bir fark yoktur. Bu senaryodaki 8 komutun tamamı J2'ye gitmiş, yalnızca 2'si (`B` planı, seed 1 ve 3) süreleri değiştirmiştir. Geri kalanlar `A` ile aynı süreleri veren `C` planı veya bu plandan `A`'ya dönüşlerdir. Seed 2'de iki komut uygulanmasına rağmen sonuç sabit zamanlı koşuyla aynıdır. Süre değişen iki koşunun birinde zaman kaybı %1,5 artmış, diğerinde %0,3 azalmıştır. Bu nedenle Tablo 8.5'teki komut sayısı, yapılan gerçek süre değişikliği sayısından büyüktür.
+
+**Ayar sonuçlarıyla karşılaştırma.** Parametre ayarı (seed 4–6) zaman kaybında S2 için %1,8, S3 için %0,6 iyileşme öngörmüştü (Bölüm 6.7). Deney seed'lerinde S2'deki kazanç doğrulanmış (%2,6), S3'teki küçük kazanç ise tekrarlanmamıştır (%0,4 kötüleşme). Bu fark, yüzde birin altındaki etkilerin üç seed ile güvenilir biçimde ayırt edilemediğini göstermektedir.
+
 ## 8.2 Sistem performansı
 
 Sistem performansı adaptif koşular sırasında ClickHouse'a yazılan zaman damgalarından ölçülmüştür. Ölçümler 9 adaptif koşuyu kapsar. Koşular 2 kat simülasyon hızında, Windows 11 üzerinde Docker Desktop ile tek bilgisayarda yapılmıştır.
