@@ -13,6 +13,7 @@ Proje raporunun bölümleri bu klasörde Markdown olarak tutulur. Son rapor bu d
 | 7. Sistem mimarisi ve akış işleme | [07_mimari.md](07_mimari.md) |
 | 8. Sonuçlar ve değerlendirme | [08_sonuclar.md](08_sonuclar.md) |
 | 9. Sonuç | [09_sonuc.md](09_sonuc.md) |
+| Kaynaklar | [10_kaynaklar.md](10_kaynaklar.md) |
 
 Bölümlerdeki sayılar repodaki betiklerden ve `results/` altındaki çıktılardan alınmıştır. Görseller ilgili klasörlere göreli bağlantıyla eklenir.
 
