@@ -32,6 +32,16 @@ Akışların kavşaklardaki yeşil fazlara dağılımı, talebin yönlere göre 
 
 **S3 Bozulma (şerit kapanması).** Talep S1 ile aynıdır. 120. saniyede f3 güzergâhına giren bir araç, Adnan Menderes Bulvarı'nın tek şeritli kesiminde (şerit `1154015686#4_0`, 85. metre) durur ve 420. saniyeye kadar yolu kapatır. Yaklaşık 300 saniyelik bu kapanma, J2 ve J3 arasındaki akışı keser ve arkasında kuyruk oluşturur. Senaryo, beklenmeyen bir olay karşısında kontrolün nasıl tepki verdiğini ölçmek için tasarlanmıştır. Arıza aracının kendisi planlı durağı olduğundan performans metriklerine dahil edilmez.
 
+Şekil 4.1 ve 4.2, iki senaryonun J2 kavşağı çevresindeki görünümünü SUMO arayüzünden gösterir. Araçlar okunabilirlik için gerçek boyutlarının 2,5 katı çizilmiştir.
+
+![S2 Yoğun senaryosunda J2 kavşağı](figures/04_sumo_j2_yogun.png)
+
+*Şekil 4.1. S2 Yoğun senaryosunda J2 kavşağı (seed 1, t = 600 sn). Kırmızı ışıkta bekleyen yaklaşımlarda kuyruklar bir sonraki kavşağa kadar uzanır.*
+
+![S3 Bozulma senaryosunda arızalı araç](figures/04_sumo_s3_bozulma.png)
+
+*Şekil 4.2. S3 Bozulma senaryosunda arızalı araç (kırmızı) ve arkasında oluşan kuyruk (seed 1, t = 330 sn).*
+
 ## 4.3 Simülasyondan toplanan veri
 
 Sim Runner her simülasyon saniyesinde, her kontrol edilen kavşak için TraCI ile aşağıdaki ölçümleri alır ve `traffic.raw` topic'ine yazar. Ölçümler kavşağa gelen ve trafik ışığının kontrol ettiği şeritler üzerinden hesaplanır.
