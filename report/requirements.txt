@@ -1,0 +1,3 @@
+pandas>=2.2
+pypandoc_binary>=1.13
+python-pptx>=1.0
