@@ -127,6 +127,20 @@ Grafana paneli ClickHouse'tan 5 saniyede bir okur. Koşu ve kavşak seçicileriy
 
 Uygulanan her plan değişikliği zaman grafiklerinde dikey bir işaretle gösterilir. Böylece bir plan değişikliğinin kuyruk üzerindeki etkisi aynı grafikte izlenebilir.
 
+Şekil 7.3–7.5, S2 Yoğun senaryosunda adaptif bir koşu sürerken alınmış dashboard görüntüleridir. Koşu, depo boş bir klasöre klonlanıp README'deki adımlarla sıfırdan kurulan sistemde yapılmıştır.
+
+![Grafana: trafik durumu](figures/07_grafana_trafik.png)
+
+*Şekil 7.3. Trafik durumu bölümü. Mor kesikli çizgiler uygulanan plan değişiklikleridir.*
+
+![Grafana: sinyal kontrolü ve gecikme](figures/07_grafana_kontrol.png)
+
+*Şekil 7.4. Sinyal kontrolü ve gecikme bölümü. Her komutun uçtan uca gecikmesi ve son komutların gerekçeleri görülür.*
+
+![Grafana: sistem metrikleri ve kaynak kullanımı](figures/07_grafana_sistem.png)
+
+*Şekil 7.5. Sistem metrikleri ve kaynak kullanımı bölümleri.*
+
 `system-metrics` servisi Docker API'sinden projedeki container'ların kaynak kullanımını 5 saniyede bir okur ve ClickHouse'a yazar.
 
 ## 7.5 Dağıtım ve yapılandırma

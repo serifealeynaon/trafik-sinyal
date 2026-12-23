@@ -436,7 +436,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT argMax(current_plan, event_ts_ms) FROM traffic_raw WHERE run_id = '${run_id}' AND junction_id IN (${junction:singlequote})",
+          "rawSql": "SELECT arrayStringConcat(groupArray(concat(junction_id, ' ', plan)), '  ·  ') AS plan FROM (SELECT junction_id, argMax(current_plan, event_ts_ms) AS plan FROM traffic_raw WHERE run_id = '${run_id}' AND junction_id IN (${junction:singlequote}) GROUP BY junction_id ORDER BY junction_id)",
           "refId": "A"
         }
       ],
@@ -461,7 +461,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "fields": "",
+          "fields": "/^plan$/",
           "values": false
         },
         "colorMode": "value",
