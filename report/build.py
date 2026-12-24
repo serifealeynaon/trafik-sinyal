@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pandas as pd
 import pypandoc
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 from pptx.util import Emu
@@ -69,9 +72,27 @@ def build_report(build, title):
     markdown = build / "rapor.md"
     markdown.write_text(f"---\ntitle: \"{title}\"\nlang: tr-TR\ntoc-title: İçindekiler\n---\n\n{body}\n", encoding="utf-8")
     docx = build / "rapor.docx"
-    pypandoc.convert_file(str(markdown), "docx", outputfile=str(docx),
+    pypandoc.convert_file(str(markdown), "docx", format="markdown-implicit_figures", outputfile=str(docx),
                           extra_args=[f"--resource-path={REPORT}", "--toc", "--toc-depth=2"])
+    keep_captions(docx)
     return [p.name for p in sections], docx
+
+
+def keep_captions(path):
+    document = Document(str(path))
+    for paragraph in document.paragraphs:
+        if paragraph._p.xpath(".//w:drawing"):
+            paragraph.paragraph_format.keep_with_next = True
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    for table in document.tables:
+        header = table.rows[0]._tr.get_or_add_trPr()
+        header.append(OxmlElement("w:tblHeader"))
+        rows = [table.rows[0], *table.rows[-2:]]
+        for row in rows:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    paragraph.paragraph_format.keep_with_next = True
+    document.save(str(path))
 
 
 def set_text(frame, text):
