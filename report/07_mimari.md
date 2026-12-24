@@ -145,7 +145,7 @@ Uygulanan her plan değişikliği zaman grafiklerinde dikey bir işaretle göste
 
 ## 7.5 Dağıtım ve yapılandırma
 
-Tüm sistem tek komutla başlatılır:
+Projenin kaynak kodu ve kurulum adımları https://github.com/serifealeynaon/trafik-sinyal adresindeki depoda yer alır. Depo klonlanıp `.env.example` dosyası `.env` olarak kopyalandıktan sonra tüm sistem tek komutla başlatılır:
 
 ```
 docker compose up -d
